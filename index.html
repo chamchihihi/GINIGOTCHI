@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>기니고치</title>
+<meta name="apple-mobile-web-app-title" content="기니고치">
+<meta name="application-name" content="기니고치">
+<meta name="theme-color" content="#f7c59f">
+<!-- 한글 픽셀 폰트 (인터넷이 없으면 monospace로 자동 대체) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri/dist/galmuri.css">
+<style>
+  :root {
+    --shell: #f7c59f;
+    --shell-light: #ffe2c8;
+    --shell-dark: #c98f62;
+    --bezel: #3a3430;
+    --lcd: #e9efd9;
+    --ink: #3a3430;
+    --bg: #fdf6ec;
+    --font: 'Galmuri11', 'Galmuri9', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); font-family: var(--font); -webkit-font-smoothing: none; }
+  body { display: flex; align-items: center; justify-content: center; padding: 16px; user-select: none; }
+  .wrap { display: flex; flex-direction: column; align-items: center; }
+
+  /* ===== 달걀 기기 ===== */
+  .device {
+    position: relative;
+    width: 320px;
+    padding: 50px 28px 34px;
+    background:
+      radial-gradient(circle at 30% 18%, rgba(255,255,255,.4) 0 13%, transparent 14%),
+      radial-gradient(circle at 50% 40%, var(--shell-light), var(--shell) 60%, var(--shell-dark));
+    border-radius: 50% 50% 46% 46% / 42% 42% 58% 58%;
+    box-shadow:
+      inset -8px -12px 0 rgba(0,0,0,.12),
+      inset 8px 8px 0 rgba(255,255,255,.25),
+      0 10px 0 var(--shell-dark),
+      0 18px 30px rgba(0,0,0,.18);
+  }
+  .device::before {
+    content: '';
+    position: absolute; top: -22px; left: 50%;
+    width: 34px; height: 34px;
+    transform: translateX(-50%);
+    border: 7px solid #d8cdb8;
+    border-radius: 50%;
+    z-index: -1;
+  }
+  .brand { text-align: center; font-size: 11px; letter-spacing: 2px; color: #fffaf2; text-shadow: 1px 1px 0 var(--shell-dark); margin-bottom: 8px; }
+
+  /* ===== 액정 ===== */
+  .bezel { background: var(--bezel); padding: 10px; border-radius: 24px; box-shadow: inset 0 4px 0 rgba(0,0,0,.4); }
+  .lcd {
+    position: relative;
+    height: 250px;
+    background: var(--lcd);
+    border-radius: 12px;
+    overflow: hidden;
+    color: var(--ink);
+    transition: background .8s;
+  }
+  .lcd::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,0,0,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,0,0,.04) 1px, transparent 1px);
+    background-size: 3px 3px;
+    pointer-events: none;
+    z-index: 9;
+  }
+  .clock { position: absolute; right: 8px; top: 38px; font-size: 9px; opacity: .7; }
+
+  /* 메뉴 아이콘 줄 */
+  .menu { display: flex; justify-content: space-around; padding: 6px 4px 0; }
+  .menu button {
+    width: 34px; height: 28px;
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background: none;
+    font-size: 15px; line-height: 1;
+    cursor: pointer;
+  }
+  .menu button.sel { border-color: var(--ink); background: rgba(255,255,255,.6); }
+  .mtitle { text-align: center; font-size: 10px; height: 14px; margin-top: 3px; }
+  .minis { display: flex; justify-content: center; gap: 12px; font-size: 10px; margin-top: 2px; }
+
+  /* 기니피그 */
+  .stage { position: absolute; left: 0; right: 0; bottom: 22px; height: 130px; }
+  .pig {
+    position: absolute; bottom: 0;
+    image-rendering: pixelated;
+    cursor: pointer;
+    animation: bob 1.2s steps(2) infinite;
+    transition: left .6s, bottom .6s, translate .6s;
+  }
+  .pig.hop { animation: hop .4s steps(3); }
+  .pig.lean { animation: lean 1.6s steps(4); }
+  .pig.dodge { animation: dodge .8s steps(3); }          /* 머리 뒤로 쏙 */
+  .pig.squirm { animation: squirm .12s steps(2) 8; }     /* 버둥버둥 */
+  @keyframes bob { 50% { transform: translateY(-2px); } }
+  @keyframes hop { 50% { transform: translateY(-14px); } }
+  @keyframes lean { 30%, 70% { transform: scale(1.12) translateY(6px); } }
+  @keyframes dodge { 40%, 70% { transform: translateY(5px) scaleY(.9); } }
+  @keyframes squirm { 0% { transform: rotate(-9deg); } 100% { transform: rotate(9deg); } }
+  .selmark { position: absolute; transform: translateX(-50%); font-size: 10px; pointer-events: none; animation: bob .8s steps(2) infinite; }
+  .lcd.party .pig.dh { animation: dance .5s steps(2) infinite; }
+  .menu.many button { width: 27px; font-size: 13px; }
+  @keyframes dance { 0% { transform: rotate(-7deg) translateY(-3px); } 100% { transform: rotate(7deg) translateY(-3px); } }
+  .pname { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 11px; }
+
+  /* 먹이 · 하트 · 공 · 말풍선 · 알림 */
+  .food { position: absolute; left: calc(50% + 50px); bottom: 26px; font-size: 22px; display: none; z-index: 3; }
+  .foodimg { position: absolute; left: calc(50% - 48px); bottom: 4px; width: 96px; height: 96px; image-rendering: pixelated; display: none; z-index: 3; }
+  .food.eat, .foodimg.eat { display: block; animation: eat 1.4s steps(4) forwards; }
+  @keyframes eat {
+    0% { clip-path: inset(0 0 0 0); } 33% { clip-path: inset(0 30% 0 0); }
+    66% { clip-path: inset(0 60% 0 0); } 100% { clip-path: inset(0 100% 0 0); }
+  }
+  .heart, .note { position: absolute; font-size: 13px; color: #e0707f; pointer-events: none; animation: rise 1.1s steps(5) forwards; z-index: 3; }
+  .note { color: var(--ink); }
+  @keyframes rise { to { transform: translateY(-46px); opacity: 0; } }
+  .ball { position: absolute; bottom: 24px; left: -20px; font-size: 18px; z-index: 3; animation: roll 1.4s steps(10) forwards; }
+  @keyframes roll { 0% { left: -20px; transform: rotate(0); } 100% { left: 110%; transform: rotate(720deg); } }
+  .say {
+    position: absolute; left: 50%; bottom: 140px;
+    transform: translateX(-50%) scale(0);
+    padding: 4px 9px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    font-size: 11px;
+    white-space: nowrap;
+    transition: transform .12s steps(3);
+    z-index: 4;
+  }
+  .say.show { transform: translateX(-50%) scale(1); }
+  .toast {
+    position: absolute; left: 50%; top: 64px;
+    transform: translateX(-50%);
+    max-width: 92%; width: max-content;
+    padding: 3px 8px;
+    background: #fff;
+    border: 2px solid var(--ink);
+    font-size: 10px; text-align: center; line-height: 1.4;
+    white-space: pre-line;
+    opacity: 0; transition: opacity .15s;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .toast.show { opacity: 1; }
+
+  /* 잠자기 · 무대 조명 */
+  .lcd::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(20, 24, 40, .35);
+    opacity: 0; transition: opacity .4s;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .lcd.sleeping::before { opacity: 1; }
+  .lcd.sleeping .pig { animation: none; }
+  .st-row.tt { display: none; }
+  #statScr.has-title .st-row.tt { display: flex; }
+  .lcd.stage-light::before {
+    opacity: 1;
+    background:
+      radial-gradient(circle at 20% 0, rgba(255, 240, 150, .6), transparent 45%),
+      radial-gradient(circle at 80% 0, rgba(255, 150, 210, .5), transparent 45%);
+    animation: lights .35s steps(2) infinite;
+  }
+  @keyframes lights { 50% { filter: hue-rotate(120deg) brightness(1.3); } }
+  .zzz { position: absolute; left: calc(50% + 34px); bottom: 110px; font-size: 12px; display: none; z-index: 3; color: #fff; }
+  .lcd.sleeping .zzz { display: block; animation: zzz 1.6s steps(4) infinite; }
+  @keyframes zzz { 0% { transform: translate(0,0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(10px,-22px); opacity: 0; } }
+
+  /* 🌟 레전더리 반짝이 */
+  .spark { position: absolute; display: none; font-size: 13px; color: #e2a650; z-index: 3; pointer-events: none; }
+  .lcd.legend .spark.base, .lcd.legend.double .spark { display: block; animation: twinkle 1.4s steps(3) infinite; }
+  .spark.s1 { left: calc(50% - 78px); bottom: 110px; }
+  .spark.s2 { left: calc(50% + 66px); bottom: 124px; animation-delay: .35s !important; }
+  .spark.s3 { left: calc(50% - 70px); bottom: 48px;  animation-delay: .7s !important; }
+  .spark.s4 { left: calc(50% + 72px); bottom: 58px;  animation-delay: 1.05s !important; }
+  .spark.s5 { left: calc(50% - 96px); bottom: 82px;  animation-delay: .2s !important; }
+  .spark.s6 { left: calc(50% + 90px); bottom: 92px;  animation-delay: .55s !important; }
+  .spark.s7 { left: calc(50% - 40px); bottom: 132px; animation-delay: .9s !important; }
+  .spark.s8 { left: calc(50% + 30px); bottom: 140px; animation-delay: 1.2s !important; }
+  @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+  .lcd.legend .pname::after { content: ' ★'; color: #e2a650; }
+
+  /* 액정 위 화면 (만들기 · 상태) */
+  .screen {
+    position: absolute; inset: 0;
+    z-index: 7;
+    display: none;
+    flex-direction: column; align-items: center;
+    gap: 5px;
+    padding: 8px 12px;
+    background: var(--lcd);
+    font-size: 10px;
+  }
+  .screen.show { display: flex; }
+  .s-title { font-size: 12px; margin-bottom: 1px; }
+  #preview { width: 64px; height: 56px; image-rendering: pixelated; }
+  .opt { display: flex; align-items: center; gap: 6px; width: 100%; }
+  .opt > span { width: 40px; flex: none; }
+  .sw, .chips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .sw button { width: 17px; height: 17px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); cursor: pointer; }
+  .sw button.on { box-shadow: 0 0 0 2px var(--ink); }
+  .chips button { border: 1px solid var(--ink); background: none; font: inherit; font-size: 9px; padding: 2px 5px; cursor: pointer; color: var(--ink); }
+  .chips button.on { background: var(--ink); color: var(--lcd); }
+  .opt input { flex: 1; min-width: 0; border: 2px solid var(--ink); background: #fff; font: inherit; font-size: 11px; padding: 2px 5px; color: var(--ink); }
+  .go { border: 2px solid var(--ink); background: #fff; font: inherit; font-size: 11px; padding: 3px 14px; cursor: pointer; color: var(--ink); margin-top: 2px; }
+  .go:active { transform: translateY(2px); }
+  #statScr { gap: 2px; padding-top: 6px; }
+  .st-row { width: 92%; display: flex; justify-content: space-between; font-size: 10px; padding: 3px 0; border-bottom: 1px dashed rgba(0,0,0,.2); }
+  .st-row.lg { display: none; }
+  #statScr.legend .st-row.lg { display: flex; }
+
+  /* ===== 아래 버튼 4개 ===== */
+  .keys { display: flex; justify-content: center; gap: 14px; margin-top: 18px; }
+  .key {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    border: none; background: none; cursor: pointer;
+    font: inherit; font-size: 9px; color: #fffaf2;
+    text-shadow: 1px 1px 0 var(--shell-dark);
+  }
+  .key .cap {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 14px; color: #5a4a3a;
+    background: radial-gradient(circle at 35% 30%, #fffaf0, #f1e6cc 55%, #cbb98f);
+    box-shadow: 0 4px 0 #8a7650, 0 6px 6px rgba(0,0,0,.2);
+  }
+  .key:active .cap { transform: translateY(4px); box-shadow: 0 0 0 #8a7650; }
+
+  /* ===== 🍽️ 음식 고르기 줄 (기기 밑) ===== */
+  .foods {
+    display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+    margin-top: 18px;
+    padding: 6px 10px;
+    max-width: 320px;
+    background: rgba(255,255,255,.7);
+    border-radius: 22px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.08);
+  }
+  .foods button {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: #fff;
+    font-size: 17px;
+    cursor: pointer;
+  }
+  .foods button.on { border-color: var(--shell-dark); box-shadow: 0 0 0 2px #fff inset; }
+  .foods button.sp { background: #fff4d6; }
+  .foods-label { font-size: 9px; color: #9a8a76; margin-top: 4px; }
+
+  /* ===== 꾸미기 패널 ===== */
+  .gear {
+    position: fixed; right: 14px; bottom: 14px;
+    width: 38px; height: 38px;
+    border: none; border-radius: 50%;
+    background: #fff; font-size: 18px; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    z-index: 11;
+  }
+  .panel {
+    position: fixed; top: 0; right: 0;
+    width: min(300px, 100vw); height: 100%;
+    overflow-y: auto;
+    background: #fffdf8; color: #333;
+    padding: 18px 16px 70px;
+    font-size: 12px;
+    box-shadow: -4px 0 20px rgba(0,0,0,.15);
+    transform: translateX(105%); transition: transform .2s;
+    z-index: 10;
+  }
+  .panel.open { transform: none; }
+  .panel h2 { font-size: 15px; margin-bottom: 10px; }
+  .panel h3 { font-size: 12px; margin: 16px 0 8px; padding-bottom: 4px; border-bottom: 2px dashed #ddd; }
+  .panel .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .panel input[type=text] { flex: 1; min-width: 0; padding: 5px 7px; border: 2px solid #ccc; border-radius: 6px; font: inherit; }
+  .panel .pbtn { padding: 6px 10px; border: 2px solid #ccc; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
+  .panel .reset { width: 100%; padding: 8px; border: 2px solid #e2a0a0; background: #fff4f4; color: #a33; border-radius: 8px; font: inherit; cursor: pointer; }
+  .hint { color: #888; font-size: 10px; line-height: 1.5; }
+  .panel .sw button { width: 22px; height: 22px; }
+
+  /* ===== 🥚 케이스 꾸미기 ===== */
+  .devwrap { position: relative; }
+  .devwrap.pixel { filter: drop-shadow(0 8px 0 #b5571a) drop-shadow(0 14px 12px rgba(0,0,0,.2)); }
+  .device.jelly { border: 2px solid rgba(255,255,255,.75); backdrop-filter: blur(2px); }
+  /* 🐹 기니피그 귀 케이스 */
+  .ear {
+    display: none;
+    position: absolute; top: -16px;
+    width: 52px; height: 44px;
+    border-radius: 60% 60% 45% 45%;
+    background: var(--shell);
+    box-shadow: inset -4px -4px 0 rgba(0,0,0,.08);
+    z-index: -1;
+  }
+  .ear::after { content: ''; position: absolute; left: 13px; top: 9px; width: 26px; height: 22px; border-radius: 60% 60% 45% 45%; background: #f6b8c4; }
+  .ear.l { left: 34px; transform: rotate(-24deg); }
+  .ear.r { right: 34px; transform: rotate(24deg); }
+  .device.case-ears .ear { display: block; }
+  .device.case-ears::before { display: none; }
+  .device.jelly .ear { opacity: .75; }
+  /* 🌟 비밀 케이스: 픽셀 계단 모양 (레전더리 전용) */
+  .device.case-pixel {
+    --p: 12px;
+    border-radius: 0;
+    padding: 36px 28px 30px;
+    box-shadow: inset -8px -10px 0 rgba(0,0,0,.18), inset 8px 8px 0 rgba(255,255,255,.2);
+    clip-path: polygon(
+      0 calc(var(--p)*3), var(--p) calc(var(--p)*3), var(--p) calc(var(--p)*2), calc(var(--p)*2) calc(var(--p)*2),
+      calc(var(--p)*2) var(--p), calc(var(--p)*3) var(--p), calc(var(--p)*3) 0,
+      calc(100% - var(--p)*3) 0, calc(100% - var(--p)*3) var(--p), calc(100% - var(--p)*2) var(--p),
+      calc(100% - var(--p)*2) calc(var(--p)*2), calc(100% - var(--p)) calc(var(--p)*2), calc(100% - var(--p)) calc(var(--p)*3), 100% calc(var(--p)*3),
+      100% calc(100% - var(--p)*3), calc(100% - var(--p)) calc(100% - var(--p)*3), calc(100% - var(--p)) calc(100% - var(--p)*2),
+      calc(100% - var(--p)*2) calc(100% - var(--p)*2), calc(100% - var(--p)*2) calc(100% - var(--p)), calc(100% - var(--p)*3) calc(100% - var(--p)), calc(100% - var(--p)*3) 100%,
+      calc(var(--p)*3) 100%, calc(var(--p)*3) calc(100% - var(--p)), calc(var(--p)*2) calc(100% - var(--p)),
+      calc(var(--p)*2) calc(100% - var(--p)*2), var(--p) calc(100% - var(--p)*2), var(--p) calc(100% - var(--p)*3), 0 calc(100% - var(--p)*3)
+    );
+  }
+  .device.case-pixel::before { display: none; }
+  .device.case-pixel .bezel, .device.case-pixel .lcd { border-radius: 0; }
+
+  /* ✨ 스티커 */
+  .stickers { position: absolute; inset: 0; pointer-events: none; z-index: 8; }
+  .stk { position: absolute; transform: translate(-50%, -50%); font-size: 20px; line-height: 1; }
+  .stk img { width: 26px; height: 26px; image-rendering: pixelated; display: block; }
+  body.stk-mode .stickers { pointer-events: auto; cursor: crosshair; outline: 3px dashed rgba(0,0,0,.25); outline-offset: 6px; }
+  body.stk-mode .stk { cursor: pointer; }
+  .stkbar {
+    position: fixed; left: 50%; bottom: 12px;
+    transform: translateX(-50%);
+    display: none; flex-direction: column; align-items: center; gap: 6px;
+    width: max-content; max-width: 94vw;
+    padding: 8px 12px;
+    background: #fffdf8;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    font-size: 10px; color: #555;
+    z-index: 12;
+  }
+  body.stk-mode .stkbar { display: flex; }
+  body.stk-mode .gear { display: none; }
+  .stkpal { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+  .stkpal button { width: 32px; height: 32px; border: 2px solid #ddd; border-radius: 8px; background: #fff; font-size: 17px; cursor: pointer; display: grid; place-items: center; }
+  .stkpal button.on { border-color: #333; background: #fff3e6; }
+  .stkpal img { width: 22px; height: 22px; image-rendering: pixelated; }
+  .stkbar .done { padding: 4px 16px; border: 2px solid #333; border-radius: 10px; background: #fff; font: inherit; font-size: 11px; cursor: pointer; }
+
+  /* ✏️ 스티커 만들기 (12×12 픽셀 그림판) */
+  .maker { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 13; }
+  .maker.show { display: flex; }
+  .maker-card { background: #fffdf8; padding: 14px; border-radius: 14px; display: flex; flex-direction: column; gap: 8px; align-items: center; font-size: 12px; color: #333; }
+  .mgrid { display: grid; grid-template-columns: repeat(12, 18px); gap: 1px; background: #ddd; border: 1px solid #ccc; touch-action: none; }
+  .mgrid div { width: 18px; height: 18px; background: #fff; }
+  .mpal { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 240px; }
+  .mpal button { width: 22px; height: 22px; border-radius: 4px; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); cursor: pointer; font-size: 11px; }
+  .mpal button.on { box-shadow: 0 0 0 2px #333; }
+  .mbtns { display: flex; gap: 6px; }
+  .mbtns button { padding: 5px 12px; border: 2px solid #ccc; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
+  .mbtns .ok { border-color: #333; }
+  .panel .chips2 { display: flex; gap: 4px; flex-wrap: wrap; }
+  .panel .chips2 button { padding: 4px 8px; border: 2px solid #ccc; border-radius: 12px; background: #fff; font: inherit; font-size: 11px; cursor: pointer; }
+  .panel .chips2 button.on { border-color: #333; background: #fff3e6; }
+  .panel .chips2 button:disabled { opacity: .45; cursor: not-allowed; }
+  .panel .lbl { width: 34px; flex: none; color: #666; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<div class="devwrap" id="devwrap">
+<div class="device" id="device">
+  <span class="ear l"></span><span class="ear r"></span>
+  <div class="brand" id="brand">★ 기니고치 ★</div>
+  <div class="bezel">
+    <div class="lcd" id="lcd">
+      <div class="menu" id="menu"></div>
+      <div class="mtitle" id="mtitle"></div>
+      <div class="minis"><span id="miniFull"></span><span id="miniHappy"></span></div>
+      <div class="clock" id="clock"></div>
+
+      <div class="toast" id="toast"></div>
+      <div class="say" id="say"></div>
+      <span class="food" id="food">🥕</span>
+      <img class="foodimg" id="foodImg" alt="">
+      <span class="zzz">Z z z</span>
+      <div class="stage" id="stage"></div>
+      <span class="spark base s1">✦</span><span class="spark base s2">✧</span><span class="spark base s3">✦</span><span class="spark base s4">✧</span>
+      <span class="spark s5">✧</span><span class="spark s6">✦</span><span class="spark s7">✧</span><span class="spark s8">✦</span>
+      <div class="pname" id="pname"></div>
+
+      <!-- 처음: 기니피그 만들기 -->
+      <div class="screen" id="create">
+        <div class="s-title" id="createTitle">🐹 내 기니피그 만들기</div>
+        <canvas id="preview" width="32" height="28"></canvas>
+        <div class="opt"><span>털색</span><div class="sw" id="furSw"></div></div>
+        <div class="opt"><span>무늬</span><div class="chips" id="patChips"></div></div>
+        <div class="opt"><span>무늬색</span><div class="sw" id="patSw"></div></div>
+        <div class="opt"><span>이름</span><input id="nameIn" maxlength="8" placeholder="포실이"></div>
+        <div style="display:flex;gap:6px">
+          <button class="go" id="createCancel" style="display:none">취소</button>
+          <button class="go" id="createOk">시작! ▶</button>
+        </div>
+      </div>
+
+      <!-- 상태 보기 -->
+      <div class="screen" id="statScr">
+        <div class="s-title" id="stName"></div>
+        <div class="st-row"><span>성격</span><b id="stPersona"></b></div>
+        <div class="st-row"><span>배부름</span><b id="stFull"></b></div>
+        <div class="st-row"><span>행복</span><b id="stHappy"></b></div>
+        <div class="st-row"><span>친밀도</span><b id="stAff"></b></div>
+        <div class="st-row"><span>함께한 지</span><b id="stDays"></b></div>
+        <div class="st-row lg"><span>전역까지</span><b id="stDday"></b></div>
+        <div class="st-row"><span>모습</span><b id="stLook"></b></div>
+        <div class="st-row tt"><span>칭호</span><b id="stTitle"></b></div>
+        <div class="st-row lg"><span>버프</span><b>✨ 11개 발동 중</b></div>
+        <button class="go" id="statClose">닫기 ✕</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 진짜 다마고치처럼: 이전 · 다음 · 선택 · 취소 -->
+  <div class="keys">
+    <button class="key" id="kPrev"><span class="cap">◀</span><span>이전</span></button>
+    <button class="key" id="kNext"><span class="cap">▶</span><span>다음</span></button>
+    <button class="key" id="kOk"><span class="cap">●</span><span>선택</span></button>
+    <button class="key" id="kBack"><span class="cap">✕</span><span>취소</span></button>
+  </div>
+  <div class="stickers" id="stickers"></div>
+</div>
+</div>
+
+<!-- 🍽️ 음식 고르기 -->
+<div class="foods" id="foods"></div>
+<div class="foods-label" id="foodsLabel"></div>
+</div>
+
+<button class="gear" id="gear" title="꾸미기">⚙️</button>
+<aside class="panel" id="panel">
+  <h2>🎨 꾸미기</h2>
+  <h3>🥚 케이스</h3>
+  <div class="row"><span class="lbl">모양</span><div class="chips2" id="cShape"></div></div>
+  <div class="row"><span class="lbl">재질</span><div class="chips2" id="cMat"></div></div>
+  <div class="row"><span class="lbl">색</span><div class="sw" id="shellSw"></div></div>
+  <div class="row"><label><input type="checkbox" id="cGrad"> 🌈 그라데이션</label></div>
+  <div class="row" id="shell2Row"><span class="lbl">둘째 색</span><div class="sw" id="shell2Sw"></div></div>
+  <div class="row"><span class="lbl">무늬</span><div class="chips2" id="cPat"></div></div>
+  <div class="row"><button class="pbtn" id="stkOpen">✨ 스티커 붙이기</button><button class="pbtn" id="makerOpen">✏️ 스티커 만들기</button></div>
+  <div class="row"><button class="pbtn" id="stkClear">🧹 스티커 모두 떼기</button></div>
+  <p class="hint">🌟 비밀 케이스가 하나 숨어 있어요…</p>
+  <h3>이름 바꾸기</h3>
+  <div class="row"><input type="text" id="rename" maxlength="8"><button class="pbtn" id="renameOk">바꾸기</button></div>
+  <h3>기타</h3>
+  <p class="hint" style="margin-bottom:10px">🐹 지금 기니피그는 <b>임시 그림</b>이에요. 직접 그린 그림이 오면 바뀌어요.</p>
+  <div class="row"><button class="pbtn" id="sendAway">🏡 선택한 아이 이사 보내기</button></div>
+  <button class="reset" id="remake">처음부터 다시 만들기 (모두와 헤어지기)</button>
+</aside>
+
+<!-- ✨ 스티커 붙이기 모드 -->
+<div class="stkbar" id="stkbar">
+  <span>케이스를 누르면 붙고 · 붙인 스티커를 누르면 떼져요</span>
+  <div class="stkpal" id="stkPal"></div>
+  <button class="done" id="stkDone">완료 ✓</button>
+</div>
+
+<!-- ✏️ 스티커 만들기 -->
+<div class="maker" id="maker">
+  <div class="maker-card">
+    <b>✏️ 내 스티커 만들기</b>
+    <div class="mgrid" id="mgrid"></div>
+    <div class="mpal" id="mpal"></div>
+    <div class="mbtns">
+      <button id="mClear">다 지우기</button>
+      <button id="mCancel">취소</button>
+      <button class="ok" id="mSave">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  // 지금 시각 (테스트할 때는 window.GP_TEST_DATE로 바꿔 볼 수 있어요)
+  const nowDate = () => window.GP_TEST_DATE ? new Date(window.GP_TEST_DATE) : new Date();
+  const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  // ===================== 색 · 무늬 =====================
+  const FURS = [
+    { k: 'white', n: '흰색', c: '#f6f3ec' },
+    { k: 'cream', n: '크림', c: '#f2d5a2' },
+    { k: 'gold',  n: '골드', c: '#e2a650' },
+    { k: 'brown', n: '갈색', c: '#a46a3e' },
+    { k: 'gray',  n: '회색', c: '#9b9a98' },
+    { k: 'black', n: '검정', c: '#3e3836' }
+  ];
+  const PATTERNS = [
+    { k: 'solid', n: '단색' },
+    { k: 'patch', n: '얼룩' },
+    { k: 'dots',  n: '점박이' },
+    { k: 'half',  n: '반반' }
+  ];
+  const SHELLS = ['#f7c59f', '#f5b8c8', '#b9e3c6', '#b8d4f2', '#d9c4f0', '#f3e3a2', '#e8e2d6'];
+  const furColor = k => (FURS.find(f => f.k === k) || FURS[1]).c;
+  function shade(hex, amt) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const t = amt < 0 ? 0 : 255, p = Math.abs(amt);
+    r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b);
+    return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+  }
+
+  // ===================== 성격 =====================
+  const PERSONAS = {
+    active:   { n: '⚡ 활발한' },          // 놀아주면 행복 +2
+    shy:      { n: '🙈 겁많은' },          // 친해지기 전엔 쓰다듬으면 깜짝
+    glutton:  { n: '🍙 먹보' },            // 배가 빨리 고프지만 먹을 때 행복 +1
+    curious:  { n: '🔍 호기심 많은' },     // 놀다가 가끔 친밀도 +1
+    sleepy:   { n: '😪 잠꾸러기' },        // 자고 일어나면 행복 +2
+    cute:     { n: '💕 애교쟁이' },        // 쓰다듬으면 하트 2배
+    // 🌟 레전더리 · 특별 기니 전용
+    stage:    { n: '🎤 무대 체질' },
+    lg2:     { n: '🍅 토마토 대장 · 새침데기' },
+    chef:     { n: '🍳 열정 취사병' },
+    immersed: { n: '🥹 감성 몰입러' },
+    analyst:  { n: '📖 분석왕' },
+    smile:    { n: '😊 눈웃음 장인' }
+  };
+  const RANDOM_PERSONAS = ['active', 'shy', 'glutton', 'curious', 'sleepy', 'cute'];
+
+  // ===================== 임시 기니피그 그림 (32×28 픽셀) =====================
+  // 역할: . 빈칸, o 테두리, f 털, b 배, n 분홍(귀·코), c 볼터치, e 입, y 눈, m 입속, t 눈물
+  const W = 32, H = 28;
+  const inEll = (x, y, cx, cy, rx, ry) => ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1;
+  function buildBase() {
+    const g = Array.from({ length: H }, () => Array(W).fill('.'));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (inEll(x, y, 16, 16, 13, 10.5)) g[y][x] = 'f';
+      else if (inEll(x, y, 8.5, 6.5, 3, 3) || inEll(x, y, 23.5, 6.5, 3, 3))
+        g[y][x] = (inEll(x, y, 8.5, 6.5, 1.6, 1.6) || inEll(x, y, 23.5, 6.5, 1.6, 1.6)) ? 'n' : 'f';
+    }
+    const filled = (x, y) => x >= 0 && y >= 0 && x < W && y < H && g[y][x] !== '.';
+    const edge = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+      if (g[y][x] !== '.' && (!filled(x - 1, y) || !filled(x + 1, y) || !filled(x, y - 1) || !filled(x, y + 1))) edge.push([x, y]);
+    edge.forEach(([x, y]) => g[y][x] = 'o');
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+      if (g[y][x] === 'f' && inEll(x, y, 16, 21.5, 8, 5)) g[y][x] = 'b';
+    [[8, 16], [9, 16], [22, 16], [23, 16]].forEach(([x, y]) => g[y][x] = 'c');
+    [[15, 16], [16, 16]].forEach(([x, y]) => g[y][x] = 'n');
+    return g;
+  }
+  const BASE = buildBase();
+  function withFace(kind) {
+    const g = BASE.map(r => r.slice());
+    const set = (pts, v) => pts.forEach(([x, y]) => g[y][x] = v);
+    const L = [10, 14], R = [21, 14];
+    const open   = (x, y) => set([[x, y]], 'y');                                 // • 점눈
+    const closed = (x, y) => set([[x - 1, y], [x, y + 1], [x + 1, y]], 'y');        // ‿
+    const happy  = (x, y) => set([[x - 1, y + 1], [x, y], [x + 1, y + 1]], 'y');    // ^
+    if (kind === 'sleep' || kind === 'blink' || kind === 'sing') { closed(...L); closed(...R); }
+    else if (kind === 'happy') { happy(...L); happy(...R); }
+    else if (kind === 'sad') { open(...L); open(...R); set([[L[0], L[1] + 2], [R[0], R[1] + 2]], 't'); }
+    else { open(...L); open(...R); }
+    if (kind === 'eat' || kind === 'sing') { set([[15, 17], [16, 17]], 'e'); set([[15, 18], [16, 18]], 'm'); }
+    else set([[14, 17], [17, 17], [15, 18], [16, 18]], 'e');
+    return g;
+  }
+  const DOTS = [[6, 10], [13, 7], [19, 8], [25, 12], [5, 18], [25, 19], [11, 22], [19, 23]];
+  function onPattern(kind, x, y) {
+    if (kind === 'patch') return ((x - 9) ** 2 / 36 + (y - 9.5) ** 2 / 20 <= 1) || ((x - 24) ** 2 / 28 + (y - 20) ** 2 / 18 <= 1);
+    if (kind === 'dots') return DOTS.some(([dx, dy]) => x >= dx && x <= dx + 1 && y >= dy && y <= dy + 1);
+    if (kind === 'half') return x >= 16;
+    if (kind === 'hair') return y <= 9 || (y === 10 && x % 4 !== 1) || (y === 11 && x % 4 === 3);
+    return false;
+  }
+
+  // ===================== 🌟 특별 기니 (비밀 이름) =====================
+  // 비밀 이름은 그대로 적지 않고 변환된 값만 넣어 둬요 (코드를 열어 봐도 안 보이게)
+  function hashName(s) {
+    let x = 5381;
+    for (const ch of 'gp:' + s) x = (Math.imul(x, 33) + ch.codePointAt(0)) >>> 0;
+    return x.toString(16);
+  }
+  const unb64 = b => new TextDecoder().decode(Uint8Array.from(atob(b), c => c.charCodeAt(0)));
+  const loadImg = src => { const i = new Image(); i.onload = () => { if (G && G.made) render(); }; i.src = src; return i; };
+  const HAIR_IMG = {                         // 시율님이 직접 그린 머리 (천사링 색으로 구분)
+    ac1:  loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAcCAYAAAAAwr0iAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAB0SURBVEhL7Y5RCsAgDEO93s6xw+zYjgqChnatlbF95EE+rE2aUgghcSoOHljZdZGwHW2BYVmlqcd5YVhGKZpZCnQpodOs74z7g28J7zgGTiXQkymBx1AI/lsKgSbNrL2tGcolYsA/a0+I5L3O5wUIIYT8lxtZ3ZxzzaxiDAAAAABJRU5ErkJggg=='),
+    ac2:  loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAcCAYAAAAAwr0iAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABrSURBVEhL7c3JDYAwDETRNExPVECLIHJA6MtbluM8yYc4Hrs1Eam72QiMzKbeZSu15Ft0XCcXh4X5aX0Rj/Nt9ZGb4i7m4f98MDuEB7Kq5soYzKqaK2GI4ejt/Vl7XAxYIau3TXRYRERkuweqf5866SSJewAAAABJRU5ErkJggg=='),
+    ac3:   loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAcCAYAAAAAwr0iAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAB0SURBVEhL7c4xDsAwCAPA/LcP6pyXtuoSIWMSSMb6JBaKnbYmInkPLiYqt0tf2ckcwbLd2TZK7quzQnxodV/Cilih3Y0MDmSW8EGcCN7ZH5jlHFdEhsHvmYyDIRau7qIeCgNRKNpb2JPJ5A+Tyj8gIiL/8gJoL5PbZM/xEAAAAABJRU5ErkJggg=='),
+    ac4: loadImg('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAcCAYAAAAAwr0iAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAABySURBVEhL7Y5RCoAwDEN3Qy/lgbzhREGZWTvTDj+EPAiMNntbKUIInoqDAZHuK4dsJlOgLJs0dVuXMyi1Zu0O9iluET5mzTBGJ8RDZMlx5iX7iU5E5rrrOSjw0kiO5xbce70OuhiE9lKlJF+6hRBC/JQdBkKgJKUFnI4AAAAASUVORK5CYII=')
+  };
+  const SPECIALS = {
+    // 🎤 레전더리 (크림색 얼굴 + 살짝 갈색 머리 + 마이크)
+    lg1: { hashes: ['f9d41fb', '6c0ff5bf', '34648cf'], look: { fur: 'cream', pattern: 'hair', patColor: 'brown' }, persona: 'stage', badge: '★ LEGENDARY ★' },
+    // 🍅 레전더리 (올백 + 바보털)
+    lg2:     { hashes: ['fa0b302', '3b7d8be', '3b7dd6b'], look: { fur: 'white', pattern: 'solid', patColor: 'white' }, persona: 'lg2', badge: '★ LEGENDARY ★', title: '🎖️ 6살 베테랑 기니' },
+    // 🎭 배우 기니 (크림색 얼굴 + 직접 그린 머리)
+    ac1:  { hashes: ['fa16a4b', '7dbc5003'], look: { fur: 'cream', pattern: 'solid', patColor: 'cream' }, persona: 'chef',     badge: '🎭 배우', title: '🎬 배우 기니 · 💙', actor: true },
+    ac2:  { hashes: ['fa0ff96', '7bf6640e'], look: { fur: 'cream', pattern: 'solid', patColor: 'cream' }, persona: 'immersed', badge: '🎭 배우', title: '🎬 배우 기니 · 💚', actor: true },
+    ac3:   { hashes: ['f9fb326', 'f9f9df6', '76161a6e', '76703b9e'], look: { fur: 'cream', pattern: 'solid', patColor: 'cream' }, persona: 'smile', badge: '🎭 배우', title: '🎬 배우 기니 · 💜', actor: true },
+    ac4: { hashes: ['f9c39f0', '67a99ce8'], look: { fur: 'cream', pattern: 'solid', patColor: 'cream' }, persona: 'analyst',  badge: '🎭 배우', title: '🎬 배우 기니 · 🧡', actor: true }
+  };
+  function specialOf(look) {
+    if (!look) return null;
+    const h = hashName((look.name || '').replace(/\s/g, ''));
+    for (const k in SPECIALS) if (SPECIALS[k].hashes.includes(h)) return k;
+    return null;
+  }
+  const isLegend = p => specialOf(p) === 'lg1';
+  const isLg2 = p => specialOf(p) === 'lg2';
+  const isActor = p => { const s = specialOf(p); return !!(s && SPECIALS[s].actor); };
+  function drawMic(ctx) {
+    const px = (pts, c) => { ctx.fillStyle = c; pts.forEach(([x, y]) => ctx.fillRect(x, y, 1, 1)); };
+    px([[26, 13], [27, 13], [28, 13], [25, 14], [29, 14], [25, 15], [29, 15], [26, 16], [27, 16], [28, 16]], '#2e2522');
+    px([[26, 14], [27, 14], [28, 14], [26, 15], [28, 15]], '#d4d4d4');
+    px([[27, 15]], '#8f8f8f');
+    px([[25, 17], [24, 18], [23, 19], [26, 17], [25, 18], [24, 19]], '#1d1d1d');
+  }
+  function drawAhoge(ctx) {                  // 바보털 한 가닥
+    ctx.fillStyle = '#2e2522';
+    [[16, 5], [16, 4], [16, 3], [17, 2], [18, 2], [19, 3]].forEach(([x, y]) => ctx.fillRect(x, y, 1, 1));
+    ctx.fillStyle = '#f6f3ec';
+    [[17, 3], [18, 3]].forEach(([x, y]) => ctx.fillRect(x, y, 1, 1));
+  }
+  function drawPig(canvas, look, kind) {
+    const sp = specialOf(look);
+    if (sp) look = Object.assign({}, look, SPECIALS[sp].look);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    const fur = furColor(look.fur), pat = furColor(look.patColor);
+    const pal = { o: '#2e2522', f: fur, b: shade(fur, .45), n: '#f2a3b3', c: '#f6b8c4', e: '#2a2220', m: '#e0707f', t: '#7fc4f0' };
+    const g = withFace(kind);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const r = g[y][x];
+      if (r === '.') continue;
+      let col = pal[r];
+      if (r === 'f' && onPattern(look.pattern, x, y)) col = pat;
+      if (r === 'b' && look.pattern === 'half' && x >= 16) col = shade(pat, .45);
+      if (r === 'y') {                           // 점눈: 어두운 털 위에선 밝게
+        const under = onPattern(look.pattern, x, y) ? pat : fur;
+        const n = parseInt(under.slice(1), 16);
+        const lum = (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255;
+        col = lum < 0.35 ? '#f6f3ec' : '#2a2220';
+      }
+      ctx.fillStyle = col;
+      ctx.fillRect(x, y, 1, 1);
+    }
+    if (sp === 'lg1') drawMic(ctx);
+    if (sp === 'lg2') drawAhoge(ctx);
+    if (HAIR_IMG[sp] && HAIR_IMG[sp].complete) ctx.drawImage(HAIR_IMG[sp], 0, 0);
+  }
+
+  // ===================== 🍽️ 음식 =====================
+  const SPECIAL_IMG = {
+    honey: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAJCSURBVHhe7dZJbiJREARQ37cPy8634AxulWQQvKYYuqavzHhSLE1Fxt/46ysiBnA+n3/Wjt+IBxxtq/jd2HH829ihLYfZK/Zoy2H2jn3acZC9Y59WTqfTP4McEXu1MT3ACI9grzYuD3D0I9irjdsHOPIR7NXGCA9gp1Z8gL0fwj7tOLxxsLVjn3Yc/FUccGns044DvxuH/N/Yp4XpcAddEkf9JHZr4XK8Q64dx34Uu7VwO4CjrRnHfhY7lubxWz2E33gVe5bl4a/isO/G33kVe5bl4aPEnmV5+Eixa0kePVLsWpaHjxJ7lucAR8d+LTjCkbFbGw5xVOzVhkNM8f/6ufh3S2KvNhxiikPPxb9bEnu14RBTHHou/t2S2KsNh5ji0HPx75bEXm04xFwcPw+wgp9fjrF3LuxX2vXqgR5gYs+S7i7+5Sh75RH7luPBF46zdebYtxSPvfr+cxfHWit+Z469y/DQK4fZ4BH8/TzALYfJA2zDQ68cZuVH8HfzAI84zgoP4e+8M/7E3mV46B0H2jpP2LsMD53lWGvlTfYuw0Ofcryl+YC9y/DQjznqXBaydxkeOip7l+Gho7J3GR46KnuX4rGjsW85Hjwa+5bjwaOxbzkePBr7luPBo7FvOR48GvuW48GjsW9JHj0Ke5bl4aOwZ2kefzT7lecAR7NfeQ5wNPu14AhHsVcbDnEUe7XiGHuzT0uOshd7tOdAW/G7ccOx1ub3YobDLeXvR0REREREREREREREREREREREREQU9BfWRKYiWp8ivQAAAABJRU5ErkJggg==',
+    ramen: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAPpSURBVHhe7ZQxjtRAEEUnJUSkrJA4xF6BlLOQcwZusOREJESkk62EkIhAmgtswhEGlaUalR5td9vutrfa9aSvmbE97fr/u326XC7XJdqLU28w2FLtCT24hsGWak/owTUMtlR7Qg+uYbCl2hN6cA2DnaO9oAfXMNQ52gt6cA1DXastoAfXMMC12gJ6cA0DrKHW0INrGF4ttYQeXMPgaqoV9OAahlZbraAPtzCwFmoBfbiFYbVSbejDLQyqtWpBH+5hUK3UCvrpDga5RlvA+Q8HQ9+6AIVzHQoGHyVshDXP4FNqDefrGppn2GNqDefsEppWGHZKW8GZu4JmCUPfowCBc3cDjY7B8LcuQODsXUCTzx3O7x4arE3tXcP5u4FGa8ECooQMNLsWhp/SEr7c3Q3i/N1Aw0th2EtFnh4fb+Ls3SBPWA0Y5hKlsCV0tRt0e1uDa2Ggc5WCBXRRQir8mkUIDLdUJFWA6xI+GBMMnloDgy0VOXQBa4tguKWydFmAlsCgp7QUhlsiSxSwsoAcDN8WwBm6KkBEgzm1gOHnCtCHh75cYXfB3J3QoohUAbynztpFAQJLsKL5MdWC61rZ4O289OMSPlUUw0ipBgzbisF3E76QMzpHa+AMFO9FH26hsTkhTGkOS+5DH26hsSkxqBriPUpFH26hMS+iD7fQmBfRh1to7Dnq7ZuX/x2jD7fQWEoSwBpxvTkaW4c+3ELDOTGI0nNzlAqda9OHW2g+JwZReq5UDD1Vhog+3MIAcmIQVO48xev1dyp0K/pwC43lNBVK7nzqieb1PM7zKvpwC43lNBZI6XlelyqEv/lfenAPDU7JBvL7fB5kz6XENew6Y+dTa+oxzu8emk6JoU5Ji6F4na7Le+XE+d1DgzkxWNH5/v6mp5+fBvGchC2f/K+I95gS53cPDVJ8cufq+ud0K8BKy5pbBOd3Dw1OSQKzT7T9LUH//fFi+KR0V9idojp8AQJNpiQBsYBf3z9ev31+PXwydCspRkuQa+06fB3liuDsXUCTlAZjQ9QC3r97NRyTIiRs+6nS15BcK/+xO4CvoSggIRYg0gK0BBu4DV7Dt/+14bMA3pvi7F1Ak5SGI6HpK0QKkJDlu90FNmiVHNcdwKdf9PXh4Sbem+Ls3UCjVhqOFqGvIAmPO8CGrDtEC7DHbUGlBXDmrqDZVAG2BD7lKj7h9rfIvm7surkCOG930PBYAbaElHRXpAqZCn6qAM7aLTQ+VsCUWEhJ6Fa8N2fsHgawpIQ1OmzwFoa/VQGHDz7FFiVE8CtgmCWypXK9IAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAiCIAha8A9h6P8AcOSmPgAAAABJRU5ErkJggg==',
+    tray:  'data:image/png;base64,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'
+  };
+  const FOODS = [
+    { k: 'carrot',  i: '🥕', n: '당근', full: 1, happy: 0 },
+    { k: 'lettuce', i: '🥬', n: '상추', full: 1, happy: 0 },
+    { k: 'berry',   i: '🍓', n: '딸기', full: 1, happy: 1 },
+    { k: 'hay',     i: '🌾', n: '건초', full: 2, happy: 0 },
+    // 🌟 레전더리 전용 (시율님이 그린 그림)
+    { k: 'honey',   i: '🍯', n: '꿀물',     full: 1, happy: 1, sp: true },
+    { k: 'ramen',   i: '🍜', n: '辛 푸라면', full: 2, happy: 1, sp: true },   // 🍜 PX 단골: 배부름 +2
+    { k: 'tray',    i: '🍱', n: '짬밥',     full: 2, happy: 1, sp: true },
+    // 🌟 토마토 레전더리 전용
+    { k: 'tomato',  i: '🍅', n: '토마토',   full: 2, happy: 4, lg2: true },  // 먹으면 행복 MAX
+    { k: 'random',  i: '🎲', n: '랜덤' }
+  ];
+  const foodsFor = p => FOODS.filter(f => (!f.sp || isLegend(p)) && (!f.lg2 || isLg2(p)));
+
+  // ===================== 저장 =====================
+  const KEY = 'gp-house-v1';
+  const HOUR = 3600 * 1000, MAX = 4, MAX_PIGS = 4;
+  const DEF = { made: false, shell: '#f7c59f', food: 'carrot', sleep: false, sleepStart: 0, last: Date.now(), daily: {}, pigs: [], cur: 0 };
+  let G;
+  try { G = Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { G = Object.assign({}, DEF); }
+  if (!Array.isArray(G.pigs)) G.pigs = [];
+  if (!G.pigs.length && G.made && G.name) {   // 예전(한 마리) 저장값 옮기기
+    G.pigs.push({ name: G.name, fur: G.fur, pattern: G.pattern, patColor: G.patColor, persona: G.persona,
+                  aff: G.aff || 0, full: G.full, happy: G.happy, created: G.created, accF: G.accF || 0, accH: G.accH || 0, lastPet: 0 });
+  }
+  G.made = G.pigs.length > 0;
+  G.pigs.forEach(p => { if (!PERSONAS[p.persona] || !RANDOM_PERSONAS.includes(p.persona)) p.persona = pick(RANDOM_PERSONAS); });
+  if (!G.daily || typeof G.daily !== 'object') G.daily = {};
+  G.cur = Math.max(0, Math.min(G.cur || 0, G.pigs.length - 1));
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch (e) {} }
+
+  const cur = () => G.pigs[G.cur];
+  const personaOf = p => { const s = specialOf(p); return s ? SPECIALS[s].persona : p.persona; };
+  const affLv = p => Math.min(5, Math.floor(p.aff / 10));
+  const clamp = v => Math.max(0, Math.min(MAX, v));
+  const canAdopt = () => G.pigs.length < MAX_PIGS && G.pigs.some(p => affLv(p) >= 3);
+  function addAff(p, n) {
+    const before = affLv(p), couldAdopt = canAdopt();
+    p.aff += n;
+    if (affLv(p) > before) setTimeout(() => toast('💗 ' + p.name + ' 친밀도 레벨 업! (' + affLv(p) + '/5)'), 900);
+    if (!couldAdopt && canAdopt()) setTimeout(() => toast('🏠 입양이 열렸어요!\n메뉴에서 새 친구를 데려올 수 있어요'), 2600);
+  }
+
+  // 꺼져 있던 동안도 계산
+  //   배부름: 2시간마다 -1 (먹보 1.5시간, 🌟 말년병장 체력 3시간)
+  //   행복: 깨어 있으면 3시간마다 -1 (🌟 긍정왕 4시간, 🍳 근성: 1 밑으로 안 떨어짐)
+  function tick() {
+    const now = Date.now(), dt = Math.max(0, now - G.last);
+    G.last = now;
+    if (!G.made) return;
+    G.pigs.forEach(p => {
+      const ps = personaOf(p);
+      const fullH = (ps === 'stage' ? 3 : ps === 'glutton' ? 1.5 : 2) * HOUR;
+      const happyH = (ps === 'stage' ? 4 : 3) * HOUR;
+      p.accF = (p.accF || 0) + dt;
+      while (p.accF >= fullH) { p.accF -= fullH; if (p.full > 0) p.full--; }
+      if (!G.sleep) {
+        p.accH = (p.accH || 0) + dt;
+        while (p.accH >= happyH) { p.accH -= happyH; if (p.happy > 0) p.happy--; }
+      }
+      if (ps === 'chef' && p.happy < 1) p.happy = 1;
+    });
+    checkDaily();
+    save(); render();
+  }
+
+  // ===================== 화면 그리기 =====================
+  const tempFace = {}, faceTimer = {};
+  function showFace(i, kind, ms) {
+    tempFace[i] = kind; render();
+    clearTimeout(faceTimer[i]);
+    faceTimer[i] = setTimeout(() => { delete tempFace[i]; render(); }, ms);
+  }
+  // 🌗 아침 · 낮 · 저녁 · 밤
+  function period() {
+    const h = nowDate().getHours();
+    return h >= 6 && h < 11 ? 'morning' : h < 18 && h >= 11 ? 'day' : h >= 18 && h < 21 ? 'evening' : 'night';
+  }
+  const PERIOD = { morning: ['#eef2d6', '🌅 아침'], day: ['#e9efd9', '☀️ 낮'], evening: ['#f2e3cc', '🌇 저녁'], night: ['#cdd3e4', '🌙 밤'] };
+  // 마릿수에 따라 크기와 자리 (s = 몇 배로 키울지, x = 가운데에서 떨어진 거리, b = 바닥에서 높이)
+  const LAYOUT = {
+    1: [{ s: 4, x: 0, b: 0 }],
+    2: [{ s: 3, x: -52, b: 0 }, { s: 3, x: 52, b: 0 }],
+    3: [{ s: 2, x: -72, b: 0 }, { s: 2, x: 0, b: 8 }, { s: 2, x: 72, b: 0 }],
+    4: [{ s: 2, x: -36, b: 56 }, { s: 2, x: 44, b: 58 }, { s: 2, x: -62, b: 0 }, { s: 2, x: 58, b: 0 }]
+  };
+  function slot(i) {
+    const L = LAYOUT[G.pigs.length] || LAYOUT[1];
+    const s = Object.assign({}, L[i] || L[0]);
+    if (G.sleep) s.x = Math.round(s.x * .55);     // 잘 때는 다 같이 꼭 붙어서
+    return s;
+  }
+  function applyShell() { applyCase(); }
+  function render() {
+    applyShell();
+    const per = PERIOD[period()];
+    $('lcd').style.background = per[0];
+    $('clock').textContent = per[1];
+    $('lcd').classList.toggle('sleeping', G.sleep);
+    $('lcd').classList.toggle('legend', G.pigs.some(p => specialOf(p) === 'lg1' || specialOf(p) === 'lg2'));
+    const stage = $('stage');
+    if (stage.querySelectorAll('canvas').length !== G.pigs.length) {
+      stage.innerHTML = '';
+      G.pigs.forEach((p, i) => {
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        c.className = 'pig';
+        c.dataset.i = i;
+        c.onclick = () => tapPig(i);
+        stage.appendChild(c);
+      });
+      const m = document.createElement('span');
+      m.className = 'selmark'; m.id = 'selmark'; m.textContent = '▼';
+      stage.appendChild(m);
+    }
+    stage.querySelectorAll('canvas').forEach((c, i) => {
+      const p = G.pigs[i], s = slot(i);
+      c.style.width = W * s.s + 'px'; c.style.height = H * s.s + 'px';
+      c.style.left = `calc(50% + ${s.x - W * s.s / 2}px)`;
+      c.style.bottom = s.b + 'px';
+      c.style.zIndex = s.b > 20 ? 1 : 2;          // 뒷줄은 뒤로 (상태 화면보다는 늘 아래)
+      c.classList.toggle('dh', isLegend(p));
+      const mood = G.sleep ? 'sleep' : (p.full === 0 || p.happy === 0) ? 'sad' : 'normal';
+      drawPig(c, p, tempFace[i] && !G.sleep ? tempFace[i] : mood);
+    });
+    const mark = $('selmark');
+    if (mark && G.made) {
+      const s = slot(G.cur);
+      mark.style.display = G.pigs.length > 1 ? '' : 'none';
+      mark.style.left = `calc(50% + ${s.x}px)`;
+      mark.style.bottom = (s.b + H * s.s - 2) + 'px';
+    }
+    const p = cur();
+    $('miniFull').textContent = p ? '배부름 ' + '♥'.repeat(p.full) + '♡'.repeat(MAX - p.full) : '';
+    $('miniHappy').textContent = p ? '행복 ' + '★'.repeat(p.happy) + '☆'.repeat(MAX - p.happy) : '';
+    $('pname').textContent = p ? p.name + (specialOf(p) ? ' ★' : '') + (G.pigs.length > 1 ? `  (${G.cur + 1}/${G.pigs.length})` : '') : '';
+    renderMenu();
+    renderFoods();
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), msg.includes('\n') ? 2800 : 1900);
+  }
+  let sayTimer;
+  function say(msg, i = G.cur) {
+    const s = $('say'), sl = slot(i);
+    s.style.left = `calc(50% + ${Math.max(-55, Math.min(55, sl.x))}px)`;   // 액정 밖으로 안 나가게
+    s.style.bottom = (sl.b + H * sl.s + 10) + 'px';
+    s.textContent = msg;
+    s.classList.remove('show'); void s.offsetWidth; s.classList.add('show');
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => s.classList.remove('show'), 1600);
+  }
+  function pigEl(i) { return $('stage').querySelectorAll('canvas')[i]; }
+  function animPig(cls, i = G.cur) {
+    const c = pigEl(i);
+    if (!c) return;
+    c.classList.remove('hop', 'lean', 'dodge', 'squirm'); void c.offsetWidth; c.classList.add(cls);
+    setTimeout(() => c.classList.remove(cls), 1700);
+  }
+  const hop = (i = G.cur) => animPig('hop', i);
+  function floaters(ch, cls, n, i = G.cur) {
+    const sl = slot(i);
+    for (let k = 0; k < n; k++) {
+      const h = document.createElement('span');
+      h.className = cls; h.textContent = ch;
+      h.style.left = `calc(50% + ${sl.x - 50 + (k % 4) * 30 + (k > 3 ? 15 : 0)}px)`;
+      h.style.bottom = (sl.b + H * sl.s * .8 + (k % 2) * 10 + (k > 3 ? 14 : 0)) + 'px';
+      h.style.animationDelay = (k * .12) + 's';
+      $('lcd').appendChild(h);
+      setTimeout(() => h.remove(), 1900);
+    }
+  }
+  function tapPig(i) {
+    if (overlayOpen() || !G.made) return;
+    tick();
+    if (i !== G.cur) { G.cur = i; save(); render(); say(G.pigs[i].name + '!', i); return; }   // 처음 누르면 선택
+    pet();
+  }
+
+  // ===================== 메뉴 (◀ ▶ ● ✕ 또는 직접 누르기) =====================
+  function menuItems() {
+    const p = cur();
+    const m = [
+      { k: 'feed',  icon: '🍽️', name: '먹이 주기' },
+      { k: 'pet',   icon: '🤲', name: '쓰다듬기' },
+      { k: 'play',  icon: '⚽', name: '놀아주기' }
+    ];
+    if (p) {
+      const sp = specialOf(p);
+      if (sp === 'lg1') m.push({ k: 'sing', icon: '🎤', name: '노래하기' });
+      if (sp === 'lg2') m.push({ k: 'hug', icon: '🤗', name: '안아주기' });
+      if (isActor(p)) m.push({ k: 'act', icon: '🎬', name: '연기하기' });
+      if (sp === 'ac1') m.push({ k: 'cook', icon: '🍳', name: '요리하기' });
+      if (sp === 'ac4') m.push({ k: 'study', icon: '📖', name: '대본 연구' });
+    }
+    m.push({ k: 'sleep', icon: '💤', name: '재우기' }, { k: 'stat', icon: '📊', name: '상태 보기' });
+    if (canAdopt()) m.push({ k: 'adopt', icon: '🏠', name: '입양하기' });
+    return m;
+  }
+  let sel = 0;
+  function renderMenu() {
+    const items = menuItems();
+    const m = $('menu');
+    const sig = items.map(it => it.k).join();
+    if (m.dataset.sig !== sig) {
+      m.dataset.sig = sig;
+      m.innerHTML = '';
+      items.forEach((it, i) => {
+        const b = document.createElement('button');
+        b.textContent = it.icon; b.title = it.name;
+        b.onclick = () => { sel = i; renderMenu(); doAction(menuItems()[i].k); };
+        m.appendChild(b);
+      });
+      sel = Math.min(sel, items.length - 1);
+    }
+    m.classList.toggle('many', items.length > 6);
+    [...m.children].forEach((b, i) => b.classList.toggle('sel', i === sel));
+    const it = items[sel];
+    $('mtitle').textContent = '▸ ' + (it.k === 'sleep' && G.sleep ? '깨우기' : it.name);
+  }
+  function overlayOpen() { return $('create').classList.contains('show') || $('statScr').classList.contains('show'); }
+  $('kPrev').onclick = () => { if (overlayOpen()) return; const n = menuItems().length; sel = (sel + n - 1) % n; renderMenu(); };
+  $('kNext').onclick = () => { if (overlayOpen()) return; sel = (sel + 1) % menuItems().length; renderMenu(); };
+  $('kOk').onclick = () => {
+    if ($('create').classList.contains('show')) return $('createOk').click();
+    if ($('statScr').classList.contains('show')) return closeStat();
+    doAction(menuItems()[sel].k);
+  };
+  $('kBack').onclick = () => {
+    if ($('statScr').classList.contains('show')) return closeStat();
+    if ($('create').classList.contains('show') && adopting) return $('createCancel').click();
+    if (G.pigs.length > 1) { G.cur = (G.cur + 1) % G.pigs.length; save(); render(); say(cur().name + '!'); }   // 다음 아이 고르기
+  };
+
+  function doAction(k) {
+    if (!G.made) return;
+    tick();
+    ({ feed, pet, play, sing, hug, act, cook, study, sleep: toggleSleep, stat: openStat, adopt: startAdopt })[k]();
+  }
+
+  // ===================== 🍽️ 먹이 =====================
+  function renderFoods() {
+    const p = cur();
+    const list = p ? foodsFor(p) : FOODS.filter(f => !f.sp && !f.lg2);
+    if (!list.some(f => f.k === G.food)) G.food = 'carrot';
+    const box = $('foods');
+    const sig = list.map(f => f.k).join();
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      box.innerHTML = '';
+      list.forEach(f => {
+        const b = document.createElement('button');
+        b.textContent = f.i; b.title = f.n;
+        b.dataset.k = f.k;
+        if (f.sp || f.lg2) b.classList.add('sp');
+        b.onclick = () => { G.food = f.k; save(); renderFoods(); toast(f.i + ' ' + f.n + ' 준비 완료!'); };
+        box.appendChild(b);
+      });
+    }
+    [...box.children].forEach(b => b.classList.toggle('on', b.dataset.k === G.food));
+    const curFood = FOODS.find(f => f.k === G.food);
+    $('foodsLabel').textContent = '🍽️ 먹이: ' + curFood.n + (list.some(f => f.sp || f.lg2) ? '  ·  ✨ 특식은 특별한 아이 전용' : '');
+  }
+  function feed() {
+    const p = cur(), i = G.cur;
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    if (p.full >= MAX) { say('꾸잉…🙅'); return toast(p.name + ' 배불러요!'); }
+    let f = FOODS.find(x => x.k === G.food);
+    let bonusMsg = '';
+    if (f.k === 'random') {
+      const normal = FOODS.filter(x => !x.sp && !x.lg2 && x.k !== 'random');
+      const special = FOODS.filter(x => x.sp);
+      if (isLg2(p) && Math.random() < 0.5) f = FOODS.find(x => x.k === 'tomato');
+      else if (isLegend(p) && Math.random() < 0.4) { f = pick(special); bonusMsg = '✨ 특식 등장!\n'; }   // 🍀 특식 운
+      else f = pick(normal);
+    }
+    const tomato = f.k === 'tomato';
+    const happyUp = tomato ? MAX - p.happy : f.happy + (personaOf(p) === 'glutton' ? 1 : 0);
+    p.full = clamp(p.full + f.full);
+    p.happy = clamp(p.happy + happyUp);
+    addAff(p, 1);
+    const sl = slot(i);
+    if (f.sp) {
+      const im = $('foodImg');
+      im.src = SPECIAL_IMG[f.k];
+      im.style.width = im.style.height = 24 * sl.s + 'px';
+      im.style.left = `calc(50% + ${sl.x - 12 * sl.s}px)`;
+      im.style.bottom = (sl.b + 4) + 'px';
+      im.classList.remove('eat'); void im.offsetWidth; im.classList.add('eat');
+      setTimeout(() => im.classList.remove('eat'), 1500);
+    } else {
+      const el = $('food');
+      el.textContent = f.i;
+      el.style.left = `calc(50% + ${sl.x + W * sl.s / 2 - 10}px)`;
+      el.style.bottom = (sl.b + 4) + 'px';
+      el.classList.remove('eat'); void el.offsetWidth; el.classList.add('eat');
+      setTimeout(() => el.classList.remove('eat'), 1500);
+    }
+    let n = 0;
+    const chew = setInterval(() => {
+      tempFace[i] = n % 2 ? undefined : 'eat'; if (!tempFace[i]) delete tempFace[i];
+      render();
+      if (++n >= 7) { clearInterval(chew); delete tempFace[i]; render(); }
+    }, tomato ? 90 : 200);                            // 🍅 토마토는 순삭!
+    toast(tomato ? '🍅 토마토!! 순삭!!\n행복 MAX ✨' : bonusMsg + f.i + ' ' + f.n + ' 오물오물…' + (happyUp ? ' 행복 +' + happyUp : ''));
+    if (G.pigs.length > 1 && Math.random() < 0.5) {   // 옆에서 "나도!"
+      const others = G.pigs.map((_, k) => k).filter(k => k !== i);
+      const o = pick(others);
+      setTimeout(() => { say('나도!', o); hop(o); }, 1300);
+    }
+    save(); render();
+  }
+
+  // ===================== 🤲 쓰다듬기 =====================
+  const SQUEAK = ['뀨잇!', '뀨뀨!', '꾸이!', '꾸잉꾸~', '꾸잉꾸잉!', '부르르…♪', '쀼잇쀼잇!'];
+  function pet() {
+    const p = cur(), i = G.cur;
+    if (G.sleep) return toast('쿨쿨… 깨우지 마요 💤');
+    const ps = personaOf(p);
+    if (ps === 'shy' && affLv(p) < 2) {                  // 🙈 아직 낯을 가려요
+      addAff(p, 1); save();
+      say('히익…!'); hop();
+      return toast('🙈 아직 조금 무서워요… 친밀도 +1');
+    }
+    if (ps === 'lg2' && Math.random() < 0.6) {          // 🍅 만지면 슬슬 머리를 뒤로 쏙
+      addAff(p, 1); save();
+      say(pick(['슬금슬금…', '(머리 뒤로 쏙)', '…흥.']));
+      animPig('dodge');
+      return toast('🍅 ' + p.name + '(이)가 머리를 뒤로 쏙 뺐어요 ㅋㅋ');
+    }
+    const now = Date.now();
+    const cool = ps === 'stage' ? 1000 : 2000;           // 🌟 팬서비스: 대기 시간 짧게
+    let gained = false;
+    if (now - (p.lastPet || 0) >= cool) { p.happy = clamp(p.happy + 1); addAff(p, 1); gained = true; }
+    p.lastPet = now;
+    let line = pick(SQUEAK);
+    if (ps === 'stage' && Math.random() < 0.3) line = '끼아아아압!';
+    if (ps === 'immersed' && Math.random() < 0.3) line = '(🥹 뭉클…)';
+    if (ps === 'analyst' && Math.random() < 0.3) line = '흠… 분석 완료.';
+    say(line);
+    floaters('♥', 'heart', (ps === 'cute' || ps === 'stage' || ps === 'smile') ? 6 : 3);
+    hop();
+    showFace(i, 'happy', 1200);
+    if (ps === 'smile' && gained && G.pigs.length > 1) {  // 😊 눈웃음 힐링 오라
+      G.pigs.forEach((o, k) => { if (k !== i) { o.happy = clamp(o.happy + 1); showFace(k, 'happy', 1200); } });
+      setTimeout(() => toast('😊 눈웃음에 모두 힐링!\n다른 친구들 행복 +1'), 400);
+    }
+    save();
+  }
+
+  // ===================== ⚽ 놀아주기 =====================
+  function play() {
+    const p = cur(), i = G.cur;
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    const ps = personaOf(p);
+    const ball = document.createElement('span');
+    ball.className = 'ball'; ball.textContent = '⚽';
+    $('lcd').appendChild(ball);
+    setTimeout(() => ball.remove(), 1500);
+    hop(); setTimeout(() => hop(), 600);
+    G.pigs.forEach((_, k) => { if (k !== i) setTimeout(() => hop(k), 300 + k * 150); });   // 다 같이 쫓아가요
+    showFace(i, 'happy', 1400);
+    const up = ps === 'active' ? 2 : 1;
+    p.happy = clamp(p.happy + up);
+    addAff(p, 2);
+    let msg = '⚽ 공놀이 신난다! 행복 +' + up;
+    if (ps === 'curious' && Math.random() < 0.4) { addAff(p, 1); msg += '\n🔍 뭔가 찾았다! 친밀도 +1'; }
+    say(pick(SQUEAK));
+    toast(msg);
+    save(); render();
+  }
+
+  // ===================== 🎤 노래하기 (🌟 레전더리 전용) + 앵콜 체질 =====================
+  let lastSing = 0, singStreak = 0;
+  function sing() {
+    const p = cur(), i = G.cur;
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    const now = Date.now();
+    if (now - lastSing < 2500) return toast('숨 고르는 중… 🎵');
+    singStreak = now - lastSing < 20000 ? singStreak + 1 : 1;
+    lastSing = now;
+    showFace(i, 'sing', 2300);
+    floaters('♪', 'note', 4);
+    p.happy = clamp(p.happy + 1);
+    addAff(p, 2);
+    say('라라라~♪');
+    if (singStreak >= 3) { singStreak = 0; setTimeout(() => encore(p, i), 1200); }
+    else toast('🎤 라라라~ 행복 +1');
+    save(); render();
+  }
+  function encore(p, i) {
+    $('lcd').classList.add('stage-light');
+    p.happy = MAX; save(); render();
+    floaters('♪', 'note', 8, i);
+    showFace(i, 'sing', 3000);
+    toast('🎶 앵콜!! 앵콜!!\n행복 MAX ✨');
+    setTimeout(() => $('lcd').classList.remove('stage-light'), 3200);
+  }
+
+  // ===================== 🤗 안아주기 (🍅 토마토 레전더리 전용) =====================
+  function hug() {
+    const p = cur();
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    addAff(p, 1);
+    say('버둥버둥!');
+    animPig('squirm');
+    toast('🤗 버둥버둥…\n내려 달래요 ㅋㅋ 친밀도 +1');
+    save();
+  }
+
+  // ===================== 🎬 연기하기 (🎭 배우 기니 전용) =====================
+  let lastAct = 0;
+  function act() {
+    const p = cur(), i = G.cur;
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    const now = Date.now();
+    if (now - lastAct < 3000) return toast('다음 장면 준비 중… 🎬');
+    lastAct = now;
+    const ps = personaOf(p);
+    $('lcd').classList.add('stage-light');
+    say(pick(['(열연 중…)', '…그래, 이게 내 대사야.', '액션!', '(눈빛 연기)']));
+    showFace(i, ps === 'immersed' ? 'sing' : 'happy', 2000);
+    floaters('✨', 'note', 4);
+    const up = ps === 'immersed' ? 2 : 1;            // 🥹 감성 몰입러: 행복 +2
+    p.happy = clamp(p.happy + up);
+    addAff(p, 2);
+    setTimeout(() => {
+      $('lcd').classList.remove('stage-light');
+      floaters('🌹', 'heart', 5, i);
+      hop(i);
+      toast('🌹 커튼콜! 짝짝짝\n행복 +' + up + ' · 친밀도 +2');
+      G.pigs.forEach((_, k) => { if (k !== i) setTimeout(() => hop(k), 200 + k * 120); });   // 친구들도 박수
+    }, 1800);
+    save(); render();
+  }
+
+  // ===================== 🍳 요리하기 (🍳 셰프 배우 전용) =====================
+  let lastCook = 0;
+  function cook() {
+    const p = cur(), i = G.cur;
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    const now = Date.now();
+    if (now - lastCook < 20000) return toast('🍳 재료 손질 중… 조금만 기다려요');
+    lastCook = now;
+    say('취사병 실력 발휘!');
+    hop();
+    floaters('🍳', 'note', 3);
+    G.pigs.forEach((o, k) => { o.full = clamp(o.full + 1); showFace(k, 'eat', 1000); });
+    p.happy = clamp(p.happy + 1);
+    addAff(p, 1);
+    toast('🍳 셰프 특식 완성!\n모두 배부름 +1');
+    save(); render();
+  }
+
+  // ===================== 📖 대본 연구 (📖 분석왕 배우 전용) =====================
+  let lastStudy = 0;
+  function study() {
+    const p = cur(), i = G.cur;
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    const now = Date.now();
+    if (now - lastStudy < 4000) return toast('📖 아직 읽는 중…');
+    lastStudy = now;
+    say(pick(['흠… 이 인물은…', '분석 완료.', '(밑줄 쫙)']));
+    showFace(i, 'blink', 900);
+    addAff(p, 3);
+    toast('📖 대본 연구! 친밀도 +3');
+    save(); render();
+  }
+
+  // ===================== 💤 재우기 (불 끄면 다 같이 붙어서 자요) =====================
+  function toggleSleep() {
+    const now = Date.now();
+    if (!G.sleep) {
+      G.sleep = true; G.sleepStart = now;
+      toast(G.pigs.length > 1 ? '잘 자… 💤 다 같이 꼭 붙어서' : '잘 자… 💤');
+    } else {
+      G.sleep = false;
+      const long = now - G.sleepStart >= 30 * 60 * 1000;
+      G.pigs.forEach((p, k) => {
+        const ps = personaOf(p);
+        if (long) p.happy = clamp(p.happy + ((ps === 'sleepy' || ps === 'stage') ? 2 : 1));
+        setTimeout(() => hop(k), k * 150);
+      });
+      toast(long ? '잘 잤다! ☀️ 행복 UP' : '으음… 아직 졸려 ☀️');
+    }
+    save(); render();
+  }
+
+  // ===================== 📊 상태 =====================
+  function ddayText() {
+    const d = nowDate();
+    const today = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const diff = Math.round((new Date(2027, 0, 27) - today) / 86400000);
+    return diff > 0 ? 'D-' + diff : diff === 0 ? 'D-DAY 🎉' : '전역 완료! 🎉';
+  }
+  function openStat() {
+    const p = cur(), sp = specialOf(p);
+    const days = Math.floor((Date.now() - p.created) / 86400000) + 1;
+    $('stName').textContent = '🐹 ' + p.name + (sp ? ' ' + SPECIALS[sp].badge : '');
+    $('stPersona').textContent = PERSONAS[personaOf(p)].n;
+    $('stFull').textContent = '♥'.repeat(p.full) + '♡'.repeat(MAX - p.full);
+    $('stHappy').textContent = '★'.repeat(p.happy) + '☆'.repeat(MAX - p.happy);
+    $('stAff').textContent = '💗'.repeat(affLv(p)) + '🤍'.repeat(5 - affLv(p));
+    $('stDays').textContent = days + '일째';
+    $('stDday').textContent = ddayText();
+    $('stLook').textContent = sp === 'lg1' ? '크림 · 갈색 머리 🎤'
+      : sp === 'lg2' ? '올백 하얀 털 · 바보털'
+      : sp ? '크림 · 직접 그린 머리'
+      : FURS.find(f => f.k === p.fur).n + ' · ' + PATTERNS.find(t => t.k === p.pattern).n;
+    $('stTitle').textContent = sp && SPECIALS[sp].title ? SPECIALS[sp].title : '';
+    $('statScr').classList.toggle('legend', sp === 'lg1');
+    $('statScr').classList.toggle('has-title', !!(sp && SPECIALS[sp].title));
+    $('statScr').classList.add('show');
+  }
+  function closeStat() { $('statScr').classList.remove('show'); }
+  $('statClose').onclick = closeStat;
+
+  // ===================== 하루 한 번 이벤트 (🌟 레전더리) =====================
+  function checkDaily() {
+    if (!G.made || overlayOpen()) return;
+    const d = nowDate();
+    const mins = d.getHours() * 60 + d.getMinutes();
+    const today = dayKey(d);
+    const di = G.pigs.findIndex(isLegend);
+    const dp = G.pigs[di];
+    const seen = k => G.daily[k + ':' + today];
+    const mark = k => { Object.keys(G.daily).forEach(x => { if (!x.endsWith(today)) delete G.daily[x]; }); G.daily[k + ':' + today] = 1; };
+    const msgs = [];
+    $('lcd').classList.toggle('double', !!dp && d.getDate() === 27);
+    if (dp && d.getDate() === 27) {                     // 🎂 27일의 기적
+      dp.happy = MAX;
+      if (!seen('27')) { mark('27'); msgs.push('🎂 27일의 기적!\n행복 MAX ✨'); }
+    }
+    const party = !!dp && d.getMonth() === 0 && d.getDate() === 27;   // 🎉 전역날엔 하루 종일 춤
+    $('lcd').classList.toggle('party', party);
+    if (party && !seen('party')) { mark('party'); msgs.push('🎉 전역 축하해요!!\n오늘은 하루 종일 춤춰요 💃'); }
+    if (dp && !G.sleep && mins >= 390 && mins < 540 && !seen('salute')) {   // 🫡 충성!
+      mark('salute'); dp.happy = clamp(dp.happy + 1);
+      msgs.push('🫡 충성! 좋은 아침이에요\n행복 +1');
+      setTimeout(() => { say('충성!🫡', di); hop(di); }, 300);
+    }
+    msgs.forEach((m, k) => setTimeout(() => toast(m), 400 + k * 3000));
+  }
+
+  // 🐹🐹 같이 살면 가끔 생기는 일: 꼭 붙어 있기 · 그루밍 · 투닥투닥
+  setInterval(() => {
+    if (!G.made || G.sleep || overlayOpen() || G.pigs.length < 2 || Math.random() < 0.5) return;
+    const a = Math.floor(Math.random() * G.pigs.length);
+    let b = Math.floor(Math.random() * (G.pigs.length - 1)); if (b >= a) b++;
+    const A = G.pigs[a], B = G.pigs[b];
+    const r = Math.random();
+    if (r < 0.45) {
+      const ca = pigEl(a), cb = pigEl(b), dir = slot(a).x < slot(b).x ? 1 : -1;
+      if (ca) ca.style.translate = (14 * dir) + 'px 0';
+      if (cb) cb.style.translate = (-14 * dir) + 'px 0';
+      showFace(a, 'happy', 2500); showFace(b, 'happy', 2500);
+      toast('🫶 ' + A.name + ' · ' + B.name + '\n꼭 붙어 있어요');
+      setTimeout(() => { if (ca) ca.style.translate = ''; if (cb) cb.style.translate = ''; }, 3000);
+    } else if (r < 0.8) {
+      say('쓱쓱…', a);
+      B.happy = clamp(B.happy + 1);
+      showFace(b, 'happy', 1500);
+      toast('🪮 ' + A.name + '(이)가 ' + B.name + '(을)를\n그루밍해 줘요 · 행복 +1');
+      save();
+    } else {
+      animPig('squirm', a); animPig('squirm', b);
+      say('💢', a);
+      toast('💢 ' + A.name + ' · ' + B.name + ' 투닥투닥!');
+    }
+  }, 35 * 1000);
+  // 💗 친밀도가 높으면 가끔 먼저 다가와서 기대요
+  setInterval(() => {
+    if (!G.made || G.sleep || overlayOpen() || Math.random() < 0.5) return;
+    const close = G.pigs.map((p, k) => k).filter(k => affLv(G.pigs[k]) >= 3);
+    if (!close.length) return;
+    const k = pick(close);
+    animPig('lean', k);
+    say('꾸잉… 🫶', k);
+  }, 40 * 1000);
+  // 가끔 눈 깜빡, 밤엔 하품
+  setInterval(() => {
+    if (!G.made || G.sleep) return;
+    const k = Math.floor(Math.random() * G.pigs.length);
+    if (tempFace[k]) return;
+    showFace(k, 'blink', 160);
+    if (period() === 'night' && Math.random() < 0.25) say('하암…', k);
+  }, 4200);
+
+  // ===================== 기니피그 만들기 · 🏠 입양 =====================
+  let adopting = false;
+  const draft = { fur: 'cream', pattern: 'patch', patColor: 'brown' };
+  function swatches(boxId, key) {
+    const box = $(boxId);
+    box.innerHTML = '';
+    FURS.forEach(f => {
+      const b = document.createElement('button');
+      b.style.background = f.c; b.title = f.n;
+      b.classList.toggle('on', draft[key] === f.k);
+      b.onclick = () => { draft[key] = f.k; refreshCreate(); };
+      box.appendChild(b);
+    });
+  }
+  function refreshCreate() {
+    swatches('furSw', 'fur');
+    swatches('patSw', 'patColor');
+    const chips = $('patChips');
+    chips.innerHTML = '';
+    PATTERNS.forEach(p => {
+      const b = document.createElement('button');
+      b.textContent = p.n;
+      b.classList.toggle('on', draft.pattern === p.k);
+      b.onclick = () => { draft.pattern = p.k; refreshCreate(); };
+      chips.appendChild(b);
+    });
+    $('patSw').parentElement.style.display = draft.pattern === 'solid' ? 'none' : '';
+    drawPig($('preview'), Object.assign({ name: $('nameIn').value }, draft), 'happy');
+  }
+  $('nameIn').addEventListener('input', refreshCreate);
+  function showCreate(adopt) {
+    adopting = !!adopt;
+    Object.assign(draft, { fur: pick(FURS).k, pattern: pick(PATTERNS).k, patColor: pick(FURS).k });
+    if (!adopt) Object.assign(draft, { fur: 'cream', pattern: 'patch', patColor: 'brown' });
+    $('nameIn').value = '';
+    $('createTitle').textContent = adopt ? '🏠 새 친구 데려오기 (' + (G.pigs.length + 1) + '/' + MAX_PIGS + ')' : '🐹 내 기니피그 만들기';
+    $('createCancel').style.display = adopt ? '' : 'none';
+    refreshCreate();
+    $('create').classList.add('show');
+  }
+  function startAdopt() {
+    if (!canAdopt()) return toast(G.pigs.length >= MAX_PIGS ? '집이 꽉 찼어요! (최대 4마리)' : '💗 친밀도 3을 찍으면 입양할 수 있어요');
+    showCreate(true);
+  }
+  $('createCancel').onclick = () => { $('create').classList.remove('show'); adopting = false; };
+  $('createOk').onclick = () => {
+    const name = $('nameIn').value.trim() || pick(['포실이', '콩이', '보리', '모찌', '두부', '호떡']);
+    const now = Date.now();
+    const p = Object.assign({}, draft, { name, persona: pick(RANDOM_PERSONAS), aff: 0, full: 3, happy: 3, created: now, accF: 0, accH: 0, lastPet: 0 });
+    if (!adopting) { G.pigs = []; G.sleep = false; G.daily = {}; }
+    G.pigs.push(p);
+    G.cur = G.pigs.length - 1;
+    G.made = true; G.last = now;
+    save();
+    $('create').classList.remove('show');
+    const wasAdopt = adopting; adopting = false;
+    render(); hop();
+    const sp = specialOf(p);
+    if (sp === 'lg1') { say('끼아아아압!'); toast('✨ 레전더리 기니피그 등장!! ✨\n성격: 🎤 무대 체질'); }
+    else if (sp === 'lg2') { say('…흥.'); toast('✨ 레전더리 ' + p.name + ' 등장!! ✨\n🍅 토마토 대장 · 새침데기'); }
+    else if (sp) { say('안녕하세요!'); toast('🎭 배우 기니 등장!! ✨\n성격: ' + PERSONAS[SPECIALS[sp].persona].n); }
+    else { say('꾸잉꾸~'); toast((wasAdopt ? '🏠 ' : '🐹 ') + name + ', 반가워!\n성격: ' + PERSONAS[p.persona].n); }
+    if (wasAdopt && G.pigs.length > 1) setTimeout(() => { G.pigs.forEach((_, k) => setTimeout(() => hop(k), k * 150)); }, 2900);
+    setTimeout(checkDaily, 3200);
+  };
+
+  // ===================== 꾸미기 패널 =====================
+  $('gear').onclick = () => $('panel').classList.toggle('open');
+
+  // ===================== 🥚 케이스 꾸미기 =====================
+  G.cs = Object.assign({ shape: 'egg', jelly: false, grad: false, shell2: '#f5b8c8', pat: 'none', stickers: [], my: [] }, G.cs || {});
+  const anyLegend = () => G.pigs.some(isLegend);
+  const CASE_SHAPES = [
+    { k: 'egg',    n: '🥚 달걀' },
+    { k: 'ears',   n: '🐹 기니피그 귀' },
+    { k: 'pixel', n: unb64('8J+MnyDrhbjrsJTrgpjqs6DsuZg='), legend: true }   // 🌟 비밀 케이스 (레전더리만 보임)
+  ];
+  const svgTile = ch => 'url("data:image/svg+xml,' + encodeURIComponent(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'><text x='6' y='18' font-size='13' fill='white' fill-opacity='.6'>${ch}</text></svg>`) + '") 0 0 / 26px 26px';
+  const CASE_PATS = {
+    none:   { n: '없음' },
+    dots:   { n: '땡땡이', css: 'radial-gradient(rgba(255,255,255,.55) 2.5px, transparent 3px) 0 0 / 16px 16px' },
+    check:  { n: '체크',   css: 'conic-gradient(rgba(255,255,255,.28) 25%, transparent 0 50%, rgba(255,255,255,.28) 0 75%, transparent 0) 0 0 / 22px 22px' },
+    stripe: { n: '줄무늬', css: 'repeating-linear-gradient(45deg, rgba(255,255,255,.32) 0 6px, transparent 6px 14px)' },
+    star:   { n: '별',     css: svgTile('★') },
+    heart:  { n: '하트',   css: svgTile('♥') }
+  };
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  function applyCase() {
+    const c = G.cs, legend = anyLegend();
+    if (c.shape === 'pixel' && !legend) c.shape = 'egg';        // 레전더리가 없으면 비밀 케이스 못 씀
+    const pixel = c.shape === 'pixel';
+    const base = pixel ? '#f0862e' : G.shell;
+    const s = document.documentElement.style;
+    s.setProperty('--shell', base);
+    s.setProperty('--shell-light', shade(base, .4));
+    s.setProperty('--shell-dark', shade(base, -.22));
+    const dev = $('device');
+    dev.className = 'device case-' + c.shape + (c.jelly ? ' jelly' : '');
+    $('devwrap').classList.toggle('pixel', pixel);
+    $('brand').textContent = pixel ? unb64('4piFIE5PVkFOQS1HT1RDSEkg4piF') : '★ 기니고치 ★';
+    const col = h => c.jelly ? rgba(h, .55) : h;
+    let body;
+    if (c.grad) body = `linear-gradient(160deg, ${col(shade(base, .15))}, ${col(base)} 45%, ${col(c.shell2)})`;
+    else if (pixel) body = col(base);
+    else body = `radial-gradient(circle at 50% 40%, ${col(shade(base, .4))}, ${col(base)} 60%, ${col(shade(base, -.22))})`;
+    const layers = [];
+    if (CASE_PATS[c.pat] && CASE_PATS[c.pat].css) layers.push(CASE_PATS[c.pat].css);
+    if (!pixel) layers.push('radial-gradient(circle at 30% 18%, rgba(255,255,255,.4) 0 13%, transparent 14%)');
+    if (c.jelly) layers.push('repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 12px)');
+    layers.push(body);
+    dev.style.background = layers.join(', ');
+    renderStickers();
+    renderCasePanel();
+  }
+  function chipRow(boxId, items, isOn, onPick) {
+    const box = $(boxId);
+    box.innerHTML = '';
+    items.forEach(it => {
+      const b = document.createElement('button');
+      b.textContent = it.n;
+      b.classList.toggle('on', isOn(it));
+      b.onclick = () => { onPick(it); save(); render(); };
+      box.appendChild(b);
+    });
+  }
+  function swRow(boxId, curColor, onPick) {
+    const box = $(boxId);
+    box.innerHTML = '';
+    SHELLS.forEach(c => {
+      const b = document.createElement('button');
+      b.style.background = c;
+      b.classList.toggle('on', c === curColor);
+      b.onclick = () => { onPick(c); save(); render(); };
+      box.appendChild(b);
+    });
+  }
+  function renderCasePanel() {
+    const c = G.cs;
+    chipRow('cShape', CASE_SHAPES.filter(it => !it.legend || anyLegend()), it => it.k === c.shape, it => c.shape = it.k);
+    chipRow('cMat', [{ k: false, n: '기본' }, { k: true, n: '🫧 젤리' }], it => it.k === c.jelly, it => c.jelly = it.k);
+    chipRow('cPat', Object.entries(CASE_PATS).map(([k, v]) => ({ k, n: v.n })), it => it.k === c.pat, it => c.pat = it.k);
+    swRow('shellSw', G.shell, v => G.shell = v);
+    swRow('shell2Sw', c.shell2, v => c.shell2 = v);
+    $('cGrad').checked = c.grad;
+    $('shell2Row').style.display = c.grad ? '' : 'none';
+  }
+  $('cGrad').onchange = () => { G.cs.grad = $('cGrad').checked; save(); render(); };
+
+  // ===================== ✨ 스티커 =====================
+  const STICKERS = ['🍓', '⭐', '🐹', '🥕', '🌸', '💖', '🎀', '☁️', '🍀', '🎵'];
+  let stkSel = STICKERS[0];
+  function stickerEl(v) {
+    if (v.startsWith('my:')) {
+      const src = G.cs.my[+v.slice(3)];
+      if (!src) return null;
+      const im = new Image(); im.src = src; im.alt = '';
+      return im;
+    }
+    return document.createTextNode(v);
+  }
+  function renderStickers() {
+    const box = $('stickers');
+    box.innerHTML = '';
+    G.cs.stickers.forEach((s, i) => {
+      const inner = stickerEl(s.v);
+      if (!inner) return;
+      const el = document.createElement('span');
+      el.className = 'stk';
+      el.style.left = s.x + '%'; el.style.top = s.y + '%';
+      el.dataset.i = i;
+      el.appendChild(inner);
+      box.appendChild(el);
+    });
+  }
+  function renderStkPal() {
+    const pal = $('stkPal');
+    pal.innerHTML = '';
+    const all = STICKERS.concat(G.cs.my.map((_, i) => 'my:' + i));
+    if (!all.includes(stkSel)) stkSel = STICKERS[0];
+    all.forEach(v => {
+      const b = document.createElement('button');
+      b.appendChild(stickerEl(v));
+      b.classList.toggle('on', v === stkSel);
+      b.onclick = () => { stkSel = v; renderStkPal(); };
+      pal.appendChild(b);
+    });
+  }
+  function stickerMode(on) {
+    document.body.classList.toggle('stk-mode', on);
+    if (on) { $('panel').classList.remove('open'); renderStkPal(); }
+  }
+  $('stkOpen').onclick = () => stickerMode(true);
+  $('stkDone').onclick = () => stickerMode(false);
+  $('stkClear').onclick = () => { if (confirm('붙인 스티커를 모두 뗄까요?')) { G.cs.stickers = []; save(); renderStickers(); } };
+  $('stickers').addEventListener('click', e => {
+    if (!document.body.classList.contains('stk-mode')) return;
+    const hit = e.target.closest('.stk');
+    if (hit) G.cs.stickers.splice(+hit.dataset.i, 1);
+    else {
+      if (G.cs.stickers.length >= 30) return toast('스티커는 30개까지 붙일 수 있어요!');
+      const r = $('device').getBoundingClientRect();
+      G.cs.stickers.push({
+        v: stkSel,
+        x: +((e.clientX - r.left) / r.width * 100).toFixed(1),
+        y: +((e.clientY - r.top) / r.height * 100).toFixed(1)
+      });
+    }
+    save(); renderStickers();
+  });
+
+  // ===================== ✏️ 스티커 만들기 (12×12) =====================
+  const MCOLORS = ['#2e2522', '#ffffff', '#e05252', '#f0862e', '#e9c440', '#5fc2a4', '#5ea8e6', '#9a7ad6', '#f5b8c8', '#a46a3e', '#9b9a98'];
+  let mColor = MCOLORS[2], mCells = [], mDown = false;
+  function buildMaker() {
+    const grid = $('mgrid');
+    grid.innerHTML = '';
+    mCells = [];
+    for (let i = 0; i < 144; i++) { const d = document.createElement('div'); d.dataset.i = i; grid.appendChild(d); mCells.push(null); }
+    const pal = $('mpal');
+    pal.innerHTML = '';
+    MCOLORS.concat([null]).forEach(c => {
+      const b = document.createElement('button');
+      if (c) b.style.background = c; else { b.textContent = '⌫'; b.title = '지우개'; }
+      b.classList.toggle('on', c === mColor);
+      b.onclick = () => { mColor = c; [...pal.children].forEach(x => x.classList.toggle('on', x === b)); };
+      pal.appendChild(b);
+    });
+  }
+  function paintAt(x, y) {
+    const el = document.elementFromPoint(x, y);
+    if (!el || el.parentElement !== $('mgrid')) return;
+    mCells[+el.dataset.i] = mColor;
+    el.style.background = mColor || '#fff';
+  }
+  $('mgrid').addEventListener('pointerdown', e => { mDown = true; e.preventDefault(); paintAt(e.clientX, e.clientY); });
+  window.addEventListener('pointermove', e => { if (mDown) paintAt(e.clientX, e.clientY); });
+  window.addEventListener('pointerup', () => { mDown = false; });
+  $('makerOpen').onclick = () => { buildMaker(); $('panel').classList.remove('open'); $('maker').classList.add('show'); };
+  $('mCancel').onclick = () => $('maker').classList.remove('show');
+  $('mClear').onclick = () => { mCells.fill(null); [...$('mgrid').children].forEach(d => d.style.background = '#fff'); };
+  $('mSave').onclick = () => {
+    if (!mCells.some(c => c)) return alert('아직 아무것도 안 그렸어요!');
+    const cv = document.createElement('canvas');
+    cv.width = 12; cv.height = 12;
+    const ctx = cv.getContext('2d');
+    mCells.forEach((c, i) => { if (c) { ctx.fillStyle = c; ctx.fillRect(i % 12, Math.floor(i / 12), 1, 1); } });
+    if (G.cs.my.length >= 12) G.cs.my.shift();
+    G.cs.my.push(cv.toDataURL());
+    stkSel = 'my:' + (G.cs.my.length - 1);
+    save();
+    $('maker').classList.remove('show');
+    stickerMode(true);
+    toast('✏️ 내 스티커 저장 완료!\n케이스를 눌러 붙여 보세요');
+  };
+
+  // ===================== 이름 바꾸기 · 이사 · 처음부터 =====================
+  $('renameOk').onclick = () => {
+    const v = $('rename').value.trim(), p = cur();
+    if (!v || !p) return;
+    const was = specialOf(p);
+    p.name = v; save(); render();
+    const now = specialOf(p);
+    if (!was && now === 'lg1') toast('✨ 레전더리로 변신!! ✨\n성격: 🎤 무대 체질');
+    else if (!was && now === 'lg2') toast('✨ 레전더리로 변신!! ✨\n🍅 토마토 대장');
+    else if (!was && now) toast('🎭 배우 기니로 변신!! ✨');
+    else toast('이제 ' + v + '!');
+  };
+  $('sendAway').onclick = () => {
+    const p = cur();
+    if (!p) return;
+    if (G.pigs.length < 2) return alert('한 마리뿐이라 이사 보낼 수 없어요!');
+    if (!confirm(p.name + '(을)를 다른 좋은 집으로 이사 보낼까요?')) return;
+    G.pigs.splice(G.cur, 1);
+    G.cur = 0;
+    save();
+    $('panel').classList.remove('open');
+    render();
+    toast('🏡 ' + p.name + ', 새 집에서도 행복해!');
+  };
+  $('remake').onclick = () => {
+    if (!confirm('모든 기니피그와 헤어지고 처음부터 다시 만들까요?')) return;
+    G.pigs = []; G.made = false; save();
+    $('panel').classList.remove('open');
+    render();
+    showCreate(false);
+  };
+
+  // ===================== 시작 =====================
+  render();
+  if (!G.made) showCreate(false); else { tick(); setTimeout(checkDaily, 600); }
+  setInterval(tick, 60 * 1000);
+
+</script>
+</body>
+</html>
