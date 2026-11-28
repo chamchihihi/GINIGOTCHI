@@ -112,6 +112,15 @@
   @keyframes dance { 0% { transform: rotate(-7deg) translateY(-3px); } 100% { transform: rotate(7deg) translateY(-3px); } }
   .pname { position: absolute; left: 0; right: 0; bottom: 5px; text-align: center; font-size: 11px; }
 
+  /* 🎄 크리스마스 (12/1 ~ 12/25) */
+  .snow { position: absolute; inset: 0; pointer-events: none; z-index: 5; display: none; }
+  .lcd.xmas .snow { display: block; }
+  .flake { position: absolute; top: -12px; color: #fff; text-shadow: 0 0 2px #7d8fa8; font-size: 8px; animation: snowfall linear infinite; }
+  @keyframes snowfall { to { transform: translateY(270px); } }
+  .xtree { position: absolute; left: 6px; bottom: 20px; font-size: 22px; display: none; z-index: 1; pointer-events: none; }
+  .lcd.xmas .xtree { display: block; }
+  .lcd.xmasday .pig { animation: dance .5s steps(2) infinite; }
+
   /* 먹이 · 하트 · 공 · 말풍선 · 알림 */
   .food { position: absolute; left: calc(50% + 50px); bottom: 26px; font-size: 22px; display: none; z-index: 3; }
   .foodimg { position: absolute; left: calc(50% - 48px); bottom: 4px; width: 96px; height: 96px; image-rendering: pixelated; display: none; z-index: 3; }
@@ -288,6 +297,7 @@
   .panel .pbtn { padding: 6px 10px; border: 2px solid #ccc; border-radius: 8px; background: #fff; font: inherit; cursor: pointer; }
   .panel .reset { width: 100%; padding: 8px; border: 2px solid #e2a0a0; background: #fff4f4; color: #a33; border-radius: 8px; font: inherit; cursor: pointer; }
   .hint { color: #888; font-size: 10px; line-height: 1.5; }
+  .bk-text { width: 100%; height: 54px; margin: 6px 0 4px; padding: 6px; border: 2px solid #ccc; border-radius: 8px; font: 10px monospace; resize: none; word-break: break-all; box-sizing: border-box; }
   .panel .sw button { width: 22px; height: 22px; }
 
   /* ===== 🥚 케이스 꾸미기 ===== */
@@ -394,7 +404,9 @@
       <span class="food" id="food">🥕</span>
       <img class="foodimg" id="foodImg" alt="">
       <span class="zzz">Z z z</span>
+      <span class="xtree">🎄</span>
       <div class="stage" id="stage"></div>
+      <div class="snow" id="snow"></div>
       <span class="spark base s1">✦</span><span class="spark base s2">✧</span><span class="spark base s3">✦</span><span class="spark base s4">✧</span>
       <span class="spark s5">✧</span><span class="spark s6">✦</span><span class="spark s7">✧</span><span class="spark s8">✦</span>
       <div class="pname" id="pname"></div>
@@ -462,8 +474,11 @@
   <h3>이름 바꾸기</h3>
   <div class="row"><input type="text" id="rename" maxlength="8"><button class="pbtn" id="renameOk">바꾸기</button></div>
   <h3>기타</h3>
-  <p class="hint" style="margin-bottom:10px">🐹 지금 기니피그는 <b>임시 그림</b>이에요. 직접 그린 그림이 오면 바뀌어요.</p>
   <div class="row"><button class="pbtn" id="sendAway">🏡 선택한 아이 이사 보내기</button></div>
+  <h3>💾 기록 백업</h3>
+  <p class="hint">다른 폰이나 사이트로 옮길 때: 여기서 복사 → 옮길 곳에 붙여넣고 불러오기</p>
+  <div class="row"><button class="pbtn" id="bkCopy">📋 내 기록 복사</button><button class="pbtn" id="bkLoad">📥 기록 불러오기</button></div>
+  <textarea class="bk-text" id="bkText" placeholder="여기에 기록 코드를 붙여넣어요"></textarea>
   <button class="reset" id="remake">처음부터 다시 만들기 (모두와 헤어지기)</button>
 </aside>
 
@@ -495,6 +510,9 @@
   const nowDate = () => window.GP_TEST_DATE ? new Date(window.GP_TEST_DATE) : new Date();
   const dayKey = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  // 🎄 크리스마스 시즌: 12월 1일 ~ 25일
+  const isXmas = () => { const d = nowDate(); return d.getMonth() === 11 && d.getDate() <= 25; };
+  const isXmasDay = () => { const d = nowDate(); return d.getMonth() === 11 && d.getDate() === 25; };
 
   // ===================== 색 · 무늬 =====================
   const FURS = [
@@ -660,6 +678,22 @@
     if (sp === 'lg1') drawMic(ctx);
     if (sp === 'lg2') drawAhoge(ctx);
     if (HAIR_IMG[sp] && HAIR_IMG[sp].complete) ctx.drawImage(HAIR_IMG[sp], 0, 0);
+    if (isXmas()) drawSanta(ctx);
+  }
+  function drawSanta(ctx) {                  // 🎅 산타 모자 (머리 위, 오른쪽으로 살짝 꺾임)
+    const row = (y, x1, x2, c) => { ctx.fillStyle = c; ctx.fillRect(x1, y, x2 - x1 + 1, 1); };
+    const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, 1, 1); };
+    const O = '#2e2522', R = '#d9343a', D = '#9e2228', Wt = '#fbfbf7', Gy = '#c9cfd6';
+    row(0, 18, 20, O); row(1, 16, 17, O); dot(21, 1, O);
+    row(1, 18, 20, R);
+    dot(15, 2, O); row(2, 16, 19, R); dot(20, 2, O);
+    dot(14, 3, O); dot(15, 3, D); row(3, 16, 18, R); dot(19, 3, O);
+    dot(12, 4, O); row(4, 13, 14, D); row(4, 15, 19, R); dot(20, 4, O);
+    dot(10, 5, O); row(5, 11, 21, Wt); dot(22, 5, O);
+    dot(10, 6, O); row(6, 11, 21, Gy); dot(22, 6, O);
+    row(4, 10, 11, O); row(4, 21, 22, O);
+    // 방울
+    row(0, 21, 23, Wt); row(1, 22, 23, Wt); dot(24, 0, O); dot(24, 1, O); row(2, 21, 23, O);
   }
 
   // ===================== 🍽️ 음식 =====================
@@ -679,9 +713,12 @@
     { k: 'tray',    i: '🍱', n: '짬밥',     full: 2, happy: 1, sp: true },
     // 🌟 토마토 레전더리 전용
     { k: 'tomato',  i: '🍅', n: '토마토',   full: 2, happy: 4, lg2: true },  // 먹으면 행복 MAX
+    // 🎄 크리스마스 시즌 한정
+    { k: 'cake',    i: '🎂', n: '케이크',     full: 1, happy: 2, xmas: true },
+    { k: 'ginger',  i: '🍪', n: '진저브레드', full: 1, happy: 2, xmas: true },
     { k: 'random',  i: '🎲', n: '랜덤' }
   ];
-  const foodsFor = p => FOODS.filter(f => (!f.sp || isLegend(p)) && (!f.lg2 || isLg2(p)));
+  const foodsFor = p => FOODS.filter(f => (!f.sp || isLegend(p)) && (!f.lg2 || isLg2(p)) && (!f.xmas || isXmas()));
 
   // ===================== 저장 =====================
   const KEY = 'gp-house-v1';
@@ -768,6 +805,8 @@
     $('lcd').style.background = per[0];
     $('clock').textContent = per[1];
     $('lcd').classList.toggle('sleeping', G.sleep);
+    $('lcd').classList.toggle('xmas', isXmas());
+    $('lcd').classList.toggle('xmasday', isXmasDay() && !G.sleep);
     $('lcd').classList.toggle('legend', G.pigs.some(p => specialOf(p) === 'lg1' || specialOf(p) === 'lg2'));
     const stage = $('stage');
     if (stage.querySelectorAll('canvas').length !== G.pigs.length) {
@@ -869,6 +908,7 @@
       if (sp === 'ac1') m.push({ k: 'cook', icon: '🍳', name: '요리하기' });
       if (sp === 'ac4') m.push({ k: 'study', icon: '📖', name: '대본 연구' });
     }
+    if (isXmas()) m.push({ k: 'gift', icon: '🎁', name: G.gift === dayKey(nowDate()) ? '선물 (내일 또!)' : '오늘의 선물' });
     m.push({ k: 'sleep', icon: '💤', name: '재우기' }, { k: 'stat', icon: '📊', name: '상태 보기' });
     if (canAdopt()) m.push({ k: 'adopt', icon: '🏠', name: '입양하기' });
     return m;
@@ -911,13 +951,41 @@
   function doAction(k) {
     if (!G.made) return;
     tick();
-    ({ feed, pet, play, sing, hug, act, cook, study, sleep: toggleSleep, stat: openStat, adopt: startAdopt })[k]();
+    ({ feed, pet, play, sing, hug, act, cook, study, gift, sleep: toggleSleep, stat: openStat, adopt: startAdopt })[k]();
+  }
+
+  // ===================== 🎁 오늘의 선물 (🎄 12/1 ~ 12/25, 하루 한 번) =====================
+  const XMAS_STK = ['🎄', '⛄', '🎅', '🔔', '❄️'];
+  function gift() {
+    if (G.sleep) return toast('쿨쿨… 자는 중이에요 💤');
+    const today = dayKey(nowDate());
+    if (G.gift === today) return toast('🎁 오늘 선물은 이미 열었어요!\n내일 또 만나요');
+    G.gift = today;
+    G.xstk = Array.isArray(G.xstk) ? G.xstk : [];
+    const locked = XMAS_STK.filter(s => !G.xstk.includes(s));
+    const r = Math.random();
+    let msg;
+    if (locked.length && r < 0.5) {
+      const s = pick(locked);
+      G.xstk.push(s);
+      msg = '✨ 크리스마스 스티커 ' + s + ' 획득!\n⚙️ 꾸미기 → 스티커에서 붙여요';
+    } else if (r < 0.85) {
+      G.pigs.forEach(p => { p.full = clamp(p.full + 1); p.happy = clamp(p.happy + 1); });
+      msg = '🍪 간식 꾸러미!\n모두 배부름 · 행복 +1';
+    } else {
+      G.pigs.forEach(p => { p.happy = MAX; });
+      msg = '🌟 산타의 축복!\n모두 행복 MAX';
+    }
+    floaters('🎁', 'note', 3);
+    G.pigs.forEach((_, k) => { setTimeout(() => hop(k), k * 150); showFace(k, 'happy', 1400); });
+    toast('🎁 선물 상자! ' + msg);
+    save(); render();
   }
 
   // ===================== 🍽️ 먹이 =====================
   function renderFoods() {
     const p = cur();
-    const list = p ? foodsFor(p) : FOODS.filter(f => !f.sp && !f.lg2);
+    const list = p ? foodsFor(p) : FOODS.filter(f => !f.sp && !f.lg2 && !f.xmas);
     if (!list.some(f => f.k === G.food)) G.food = 'carrot';
     const box = $('foods');
     const sig = list.map(f => f.k).join();
@@ -944,7 +1012,7 @@
     let f = FOODS.find(x => x.k === G.food);
     let bonusMsg = '';
     if (f.k === 'random') {
-      const normal = FOODS.filter(x => !x.sp && !x.lg2 && x.k !== 'random');
+      const normal = FOODS.filter(x => !x.sp && !x.lg2 && x.k !== 'random' && (!x.xmas || isXmas()));
       const special = FOODS.filter(x => x.sp);
       if (isLg2(p) && Math.random() < 0.5) f = FOODS.find(x => x.k === 'tomato');
       else if (isLegend(p) && Math.random() < 0.4) { f = pick(special); bonusMsg = '✨ 특식 등장!\n'; }   // 🍀 특식 운
@@ -1059,9 +1127,10 @@
     floaters('♪', 'note', 4);
     p.happy = clamp(p.happy + 1);
     addAff(p, 2);
-    say('라라라~♪');
+    const carol = isXmas() && Math.random() < 0.5;     // 🎄 캐럴 모드
+    say(carol ? '징글벨~♪' : '라라라~♪');
     if (singStreak >= 3) { singStreak = 0; setTimeout(() => encore(p, i), 1200); }
-    else toast('🎤 라라라~ 행복 +1');
+    else toast(carol ? '🎄 캐럴 모드! 징글벨~♪ 행복 +1' : '🎤 라라라~ 행복 +1');
     save(); render();
   }
   function encore(p, i) {
@@ -1094,7 +1163,9 @@
     lastAct = now;
     const ps = personaOf(p);
     $('lcd').classList.add('stage-light');
-    say(pick(['(열연 중…)', '…그래, 이게 내 대사야.', '액션!', '(눈빛 연기)']));
+    const xplay = isXmas();                           // 🎄 크리스마스 연극
+    say(pick(xplay ? ['(루돌프 역 열연 중…)', '호호호~ 🎅', '(산타 할아버지 역)', '메리 크리스마스!']
+                   : ['(열연 중…)', '…그래, 이게 내 대사야.', '액션!', '(눈빛 연기)']));
     showFace(i, ps === 'immersed' ? 'sing' : 'happy', 2000);
     floaters('✨', 'note', 4);
     const up = ps === 'immersed' ? 2 : 1;            // 🥹 감성 몰입러: 행복 +2
@@ -1104,7 +1175,7 @@
       $('lcd').classList.remove('stage-light');
       floaters('🌹', 'heart', 5, i);
       hop(i);
-      toast('🌹 커튼콜! 짝짝짝\n행복 +' + up + ' · 친밀도 +2');
+      toast((xplay ? '🎄 크리스마스 연극 커튼콜!' : '🌹 커튼콜! 짝짝짝') + '\n행복 +' + up + ' · 친밀도 +2');
       G.pigs.forEach((_, k) => { if (k !== i) setTimeout(() => hop(k), 200 + k * 120); });   // 친구들도 박수
     }, 1800);
     save(); render();
@@ -1210,6 +1281,13 @@
     const party = !!dp && d.getMonth() === 0 && d.getDate() === 27;   // 🎉 전역날엔 하루 종일 춤
     $('lcd').classList.toggle('party', party);
     if (party && !seen('party')) { mark('party'); msgs.push('🎉 전역 축하해요!!\n오늘은 하루 종일 춤춰요 💃'); }
+    if (d.getMonth() === 11 && d.getDate() === 1 && !seen('xmas1')) { mark('xmas1'); msgs.push('🎄 12월이다!\n크리스마스까지 매일 🎁 선물을 열어 봐요'); }
+    if (isXmasDay() && !seen('xmas')) {                  // 🎄 메리 크리스마스! 다 같이 춤
+      mark('xmas');
+      G.pigs.forEach(p => { p.happy = MAX; });
+      msgs.push('🎄 Merry Christmas!! 🎄\n오늘은 다 같이 춤춰요 💃 행복 MAX');
+      G.pigs.forEach((_, k) => setTimeout(() => say('메리 크리스마스!', k), 600 + k * 900));
+    }
     if (dp && !G.sleep && mins >= 390 && mins < 540 && !seen('salute')) {   // 🫡 충성!
       mark('salute'); dp.happy = clamp(dp.happy + 1);
       msgs.push('🫡 충성! 좋은 아침이에요\n행복 +1');
@@ -1347,7 +1425,9 @@
     check:  { n: '체크',   css: 'conic-gradient(rgba(255,255,255,.28) 25%, transparent 0 50%, rgba(255,255,255,.28) 0 75%, transparent 0) 0 0 / 22px 22px' },
     stripe: { n: '줄무늬', css: 'repeating-linear-gradient(45deg, rgba(255,255,255,.32) 0 6px, transparent 6px 14px)' },
     star:   { n: '별',     css: svgTile('★') },
-    heart:  { n: '하트',   css: svgTile('♥') }
+    heart:  { n: '하트',   css: svgTile('♥') },
+    xmas:   { n: '🎄 크리스마스', xmas: true, css: 'url("data:image/svg+xml,' + encodeURIComponent(
+      `<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='3' y='13' font-size='11' fill='white' fill-opacity='.75'>❄</text><text x='19' y='29' font-size='9' fill='white' fill-opacity='.6'>✦</text><rect x='0' y='30' width='32' height='2' fill='%23d9343a' fill-opacity='.25'/></svg>`) + '") 0 0 / 32px 32px' }
   };
   const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
   function applyCase() {
@@ -1403,7 +1483,7 @@
     const c = G.cs;
     chipRow('cShape', CASE_SHAPES.filter(it => !it.legend || anyLegend()), it => it.k === c.shape, it => c.shape = it.k);
     chipRow('cMat', [{ k: false, n: '기본' }, { k: true, n: '🫧 젤리' }], it => it.k === c.jelly, it => c.jelly = it.k);
-    chipRow('cPat', Object.entries(CASE_PATS).map(([k, v]) => ({ k, n: v.n })), it => it.k === c.pat, it => c.pat = it.k);
+    chipRow('cPat', Object.entries(CASE_PATS).filter(([k, v]) => !v.xmas || isXmas() || c.pat === k).map(([k, v]) => ({ k, n: v.n })), it => it.k === c.pat, it => c.pat = it.k);
     swRow('shellSw', G.shell, v => G.shell = v);
     swRow('shell2Sw', c.shell2, v => c.shell2 = v);
     $('cGrad').checked = c.grad;
@@ -1440,7 +1520,7 @@
   function renderStkPal() {
     const pal = $('stkPal');
     pal.innerHTML = '';
-    const all = STICKERS.concat(G.cs.my.map((_, i) => 'my:' + i));
+    const all = STICKERS.concat(Array.isArray(G.xstk) ? G.xstk : [], G.cs.my.map((_, i) => 'my:' + i));   // 🎄 선물로 받은 스티커도
     if (!all.includes(stkSel)) stkSel = STICKERS[0];
     all.forEach(v => {
       const b = document.createElement('button');
@@ -1548,6 +1628,43 @@
     $('panel').classList.remove('open');
     render();
     showCreate(false);
+  };
+
+  // ===================== ❄️ 눈 (크리스마스 시즌에만 보여요) =====================
+  (function makeSnow() {
+    const box = $('snow');
+    for (let k = 0; k < 14; k++) {
+      const f = document.createElement('span');
+      f.className = 'flake';
+      f.textContent = k % 3 ? '•' : '❄';
+      f.style.left = (Math.random() * 96) + '%';
+      f.style.animationDuration = (5 + Math.random() * 5) + 's';
+      f.style.animationDelay = (-Math.random() * 8) + 's';
+      box.appendChild(f);
+    }
+  })();
+
+  // ===================== 💾 기록 백업 (복사 · 불러오기) =====================
+  $('bkCopy').onclick = async () => {
+    save();
+    const code = 'GINIGOTCHI1:' + btoa(unescape(encodeURIComponent(localStorage.getItem(KEY) || JSON.stringify(G))));
+    $('bkText').value = code;
+    $('bkText').select();
+    let ok = false;
+    try { await Promise.race([navigator.clipboard.writeText(code), new Promise((_, no) => setTimeout(no, 1500))]); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e2) {} }
+    toast(ok ? '📋 기록 코드를 복사했어요!\n안전한 곳에 붙여넣어 두세요' : '📋 아래 칸의 코드를\n길게 눌러 복사해 주세요');
+  };
+  $('bkLoad').onclick = () => {
+    const code = $('bkText').value.trim();
+    if (!code.startsWith('GINIGOTCHI1:')) return alert('기록 코드가 아니에요. "GINIGOTCHI1:"로 시작하는 코드를 붙여넣어 주세요.');
+    let data;
+    try { data = JSON.parse(decodeURIComponent(escape(atob(code.slice(12))))); } catch (e) { return alert('코드가 잘렸거나 깨졌어요. 처음부터 끝까지 다시 복사해 주세요.'); }
+    if (!data || !Array.isArray(data.pigs)) return alert('기니피그 기록이 없는 코드예요.');
+    if (!confirm('지금 기록을 이 코드의 기록으로 바꿀까요?\n(지금 이 기기의 기니피그들은 덮어써져요)')) return;
+    data.last = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { return alert('저장 공간이 부족해서 못 불러왔어요.'); }
+    alert('📥 기록을 불러왔어요! 다시 열게요.');
+    location.reload();
   };
 
   // ===================== 시작 =====================
